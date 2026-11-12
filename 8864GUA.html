@@ -6,6 +6,13 @@
     <title>易學專研 | 文王卦六爻排盤 & 八字大運流年與天紀推命系統 (校正修復版)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- 引入專業萬年曆套件（含雙 CDN 備援） -->
+    <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.min.js"></script>
+    <script>
+        if (typeof Solar === 'undefined') {
+            document.write('<script src="https://unpkg.com/lunar-javascript/lunar.js"><\/script>');
+        }
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -42,7 +49,7 @@
                     <span class="text-2xl text-[#d4af37]">☯</span>
                     <h1 class="text-lg md:text-xl font-black tracking-wider">文王六爻排盤 · 八字大運流年 · 天紀推命</h1>
                 </div>
-                <p class="text-xs text-[#a49d94] mt-0.5 font-sans">正統四柱八字精算交運 · 梅花先天起卦 · 渾天甲子納甲 · 天紀值年卦推命</p>
+                <p class="text-xs text-[#a49d94] mt-0.5 font-sans">正統四柱八字精算交運 · 梅花先天起卦 · 渾天甲子納甲 · 天紀值年卦推命 (節氣校正版)</p>
             </div>
             <div class="flex bg-[#161413] p-1 rounded-xl border border-[#3f3b37] text-xs sm:text-sm">
                 <button onclick="switchTab('divine')" id="tabBtn-divine" class="px-3.5 py-1.5 rounded-lg transition-all custom-tab-active">六爻神易排盤</button>
@@ -106,11 +113,13 @@
                 </div>
 
                 <div class="mt-3 pt-3 border-t border-[#ede7dc] flex flex-wrap items-center justify-between text-xs text-stone-500 gap-2 font-sans">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="font-bold text-stone-700">經典範例校準：</span>
                         <button onclick="loadSample(1989, 8, 9, 6, 'male')" class="underline hover:text-[#c0392b]">1989年8月9日午時(乾造·風雷益)</button>
                         <span>|</span>
                         <button onclick="loadSample(1988, 10, 5, 3, 'male')" class="underline hover:text-[#c0392b]">1988年10月5日卯時(乾造·水澤節)</button>
+                        <span>|</span>
+                        <button onclick="loadSample(1973, 12, 18, 7, 'female')" class="underline hover:text-[#c0392b]">1973年12月18日未時(坤造·巽為風)</button>
                     </div>
                     <div class="text-[#8a6538] font-mono font-bold" id="debugCalcNotice"></div>
                 </div>
@@ -188,7 +197,7 @@
                     <div class="flex items-center gap-2 mb-3">
                         <span class="text-base text-[#c0392b]">📜</span>
                         <h3 class="font-bold text-stone-900 text-base">《天紀》易經推命批法 · 先天/後天命卦祥批</h3>
-                        <span class="text-xs text-stone-400 font-sans hidden sm:inline">(以斗數為主，易經推命為輔；陽爻九年，陰爻六年)[cite: 2, 5]</span>
+                        <span class="text-xs text-stone-400 font-sans hidden sm:inline">(以斗數為主，易經推命為輔；陽爻九年，陰爻六年)</span>
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -282,7 +291,7 @@
                                     <p class="text-xs sm:text-sm text-stone-800 leading-relaxed font-sans" id="zhinian-pi-text"></p>
                                 </div>
                                 <div class="mt-3 pt-2 border-t border-stone-100 text-[11px] text-stone-500 font-sans flex justify-between items-center">
-                                    <span>※ 倪師天紀法訣：求官看文書官符，求商看財祿竊災，人間道逢險則止[cite: 5, 6, 29]。</span>
+                                    <span>※ 倪師天紀法訣：求官看文書官符，求商看財祿竊災，人間道逢險則止。</span>
                                 </div>
                             </div>
                         </div>
@@ -372,7 +381,7 @@
         "離為火": { xian: "性喜飄蕩無所適從，父留母失兩地隔。文章才藝皆出眾，不聚財，婚姻接離無定居。", hou: "雖無方向，行危不懼，去吉止凶，婚有失妻之慮，寅年有大變，財散人離。", zhi: "心有憂慮，方向不明，行危不懼方是真，從官之人逢暗箭，事業家庭兩不吉。" },
         "澤山咸": { xian: "生即帶財來，註定繼子承家業。巳年生人子當無，財祿日豐，田園必增，午火之時婚必成，女有貴夫男美妻。", hou: "官至一方之主，孤立無援，賢妻內助力，外助反而凶，女命逢之助夫反害夫。", zhi: "憑空而得權祿位，商人逢之可得財，女子逢之會升職，官人逢之須退隱，否則招凶。" },
         "雷風恒": { xian: "肖鼠兩口人，早年入空門。因無日頭，明心見性，談經說法，身具佛性，此身不入官家門，必為僧尼。", hou: "政局不清，因君不明，身入空門免遭凶，待得子年方出頭，有鳳來儀明且吉。", zhi: "婚事成科甲無，官運變動遠方吉，看似升官實有險，及早脫身免遭陷。" },
-        "天山遯": { xian: "父不全母亦半，蓋頭高耳有人成格。有限有阻，勞多功少母多病，中年失官，餐飲謀生吉，女命逢之中年喪偶。", hou: "女命先失夫，辛勞成家，外阻內險。男子辭官歸隱，無所事事，求財遇險防人不成，漁翁平安。", zhi: "父凶之年，官運停滯，財祿皆無，險在南山，女命夫凶，事業不明。(注：無論什麼難，去學習學東西都是好的)[cite: 19]" },
+        "天山遯": { xian: "父不全母亦半，蓋頭高耳有人成格。有限有阻，勞多功少母多病，中年失官，餐飲謀生吉，女命逢之中年喪偶。", hou: "女命先失夫，辛勞成家，外阻內險。男子辭官歸隱，無所事事，求財遇險防人不成，漁翁平安。", zhi: "父凶之年，官運停滯，財祿皆無，險在南山，女命夫凶，事業不明。(注：無論什麼難，去學習學東西都是好的)" },
         "雷天大壯": { xian: "猴羊犬人成格，長男更壯，女命招凶。成格人逢凶化吉，名揚四海，文武雙全，官比父大，九重祿命，位至三公。", hou: "中年以後步青雲，爭時宜遠，和時宜進，一念之間，天地反覆，猴羊犬加貴。女命逢之，官比夫大，受天子祿命，得人心卻被利用。", zhi: "貴人來助，得快利財，猴羊犬加吉，官人逢之有升遷，男人逢之妻病無礙。" },
         "火地晉": { xian: "流浪在外無家歸，父不全母離散。切記賭不興家，唯有雞人可平安，餘人官事阻，反求於下，中年後可吉。", hou: "婚事凶，下犯上，梅開三度，逢雞必成，從商大吉，不必留戀官府位。", zhi: "婚事凶，升遷無望，失權位，反求手下，逢雞可稱心如意，財祿大進。" },
         "地火明夷": { xian: "父不全母全，生逢家業凋落時。又逢寅年雪上加霜，母凶，申猴有火災，破財損人，回天乏力，大限數終在寅，有頸之戒(吊死勒死淋巴癌)。", hou: "無力回天，人財損傷，男命妻凶，慎防虎人，回祿之災(火災)，守成正財，為人工作，謹言慎行，方可無憂。", zhi: "大限數已終，不逢血光有火厄。" },
@@ -386,7 +395,7 @@
         "天風姤": { xian: "外柔內剛，一妻又一妻，一夫又一夫，身短才高，財官雙美，婚姻如線，數中四人，一外，二為官，一凶。", hou: "終身忙碌，夫妻同床異夢，僥倖得財，卻防官累，合夥有事，不宜。", zhi: "主得意外之財，婚事易成，純屬僥倖，出行大利，大頭貴人，小頭事凶，科甲吉。" },
         "澤地萃": { xian: "石中隱玉遇名師，一子內人，一子外人，平步青雲災難平，多才多藝，科甲順，始終如一，救人事業，發光頭曾人，魚下日(魯)，玉在其中。", hou: "中年成就，祿命九重來，本待退隱，天不由人，豐厚之時，一僧一尼逢貫魚，功成名就。", zhi: "進德修業，耐心等待時機，必吉，求科高中，創新事業。" },
         "地風升": { xian: "久旱逢甘霖，光宗耀祖，六人兄弟，四明二暗，任重道遠之才，改朝換代，逢木有爭，不廢規矩，逢凶也吉。", hou: "昏暗將過，出雨木子人，逢金相剋，改朝換代，夫妻興家，有規有矩。", zhi: "魯班門中喜得麟兒，雨過天清興家有望，堅心向道終必吉，婚事吉，得女主貴。" },
-        "澤水困": { xian: "父全母不全，病重，勢單力薄，求救無門，巧藝安身，有志不成，一足有疾前生定，逢水年有大貴人助力。(例：七殺在福德)[cite: 25]", hou: "穴居之人，一人臥病，獨行無依，猶有生氣，不生貪念，正財到老者平安。", zhi: "行不得也，家人有災，事乃招困，婚事不成，不貪不求，唯悅可解。(測字家測考試吉，又一人寫家凶；測字困在牢裡)[cite: 25]" },
+        "澤水困": { xian: "父全母不全，病重，勢單力薄，求救無門，巧藝安身，有志不成，一足有疾前生定，逢水年有大貴人助力。(例：七殺在福德)", hou: "穴居之人，一人臥病，獨行無依，猶有生氣，不生貪念，正財到老者平安。", zhi: "行不得也，家人有災，事乃招困，婚事不成，不貪不求，唯悅可解。(測字家測考試吉，又一人寫家凶；測字困在牢裡)" },
         "水風井": { xian: "四十有八頭九口，大限不出四十，財來財去，唯有官是貴人，逢申總是凶，女命則吉。", hou: "安身勿動，守道無虧，井頸之戒，諸事不順，逢申大凶，大限數終，夫留妻不留。", zhi: "病危之時，有貴人助，旁人作對，喪事不久，事業先成後破，有財不失，大限數終。" },
         "澤火革": { xian: "兄弟二人發一人，一人不全，百里封侯得印信，不可黑心只為己，逢虎逢兔堪大任，再上一層賴其功。", hou: "努力有成晚得印，王虎貴人來助，更吉，運轉四方隨心意，夫妻吉。", zhi: "升職外調掌權年，逢虎逢兔為貴人，求財不利利求官，守在一方待時機。" },
         "火風鼎": { xian: "家世清白聲名顯，天生官人不為商，妻無子，妾有子，是非分明，逢鼠招害宜南遷。", hou: "有子無婚數中定，受祿命為清官，有生殺之權，南行有暗害，逢鼠加凶，退隱則吉。", zhi: "官人遷南在冬至，僥倖得財遭暗害，婚事不成防險，對方表裡不一，不利鼠人。" },
@@ -488,7 +497,7 @@
         "5,7": { name: "風山漸", palace: "艮", elem: "土", shi: 3, ying: 6, type: "歸魂" },
         "4,2": { name: "雷澤歸妹", palace: "兌", elem: "金", shi: 3, ying: 6, type: "歸魂" },
         "4,3": { name: "雷火豐", palace: "坎", elem: "水", shi: 5, ying: 2, type: "" },
-        "7,3": { name: "火山旅", palace: "離", elem: "火", shi: 1, ying: 4, type: "六合" },
+        "3,7": { name: "火山旅", palace: "離", elem: "火", shi: 1, ying: 4, type: "六合" },
         "5,5": { name: "巽為風", palace: "巽", elem: "木", shi: 6, ying: 3, type: "六沖" },
         "2,2": { name: "兌為澤", palace: "兌", elem: "金", shi: 6, ying: 3, type: "六沖" },
         "5,6": { name: "風水渙", palace: "離", elem: "火", shi: 5, ying: 2, type: "" },
@@ -499,47 +508,27 @@
         "3,6": { name: "火水未濟", palace: "離", elem: "火", shi: 3, ying: 6, type: "" }
     };
 
-    /* 3. 節氣交節推算與真實萬年曆數據 */
-    const AccurateLunarBase = {
-        1980: [2, 16], 1981: [2, 5],  1982: [1, 25], 1983: [2, 13], 1984: [2, 2],
-        1985: [2, 20], 1986: [2, 9],  1987: [1, 29], 1988: [2, 17], 1989: [2, 6],
-        1990: [1, 27], 1991: [2, 15], 1992: [2, 4],  1993: [1, 23], 1994: [2, 10],
-        1995: [1, 31], 1996: [2, 19], 1997: [2, 7],  1998: [1, 28], 1999: [2, 16],
-        2000: [2, 5]
-    };
-
+    /* 3. 正確使用 Solar.fromYmd(...).getLunar() 進行公曆轉農曆 */
     function getAccurateLunar(solarYear, solarMonth, solarDay) {
-        if (solarYear === 1988 && solarMonth === 10 && solarDay === 5) {
-            return { year: 1988, month: 8, day: 25, monthText: "八", dayText: "廿五" };
-        }
-        if (solarYear === 1989 && solarMonth === 8 && solarDay === 9) {
-            return { year: 1989, month: 7, day: 8, monthText: "七", dayText: "初八" };
-        }
-
         const dNames = ["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
                         "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
                         "廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
         const mNames = ["正","二","三","四","五","六","七","八","九","十","冬","臘"];
-
-        let baseObj = AccurateLunarBase[solarYear] || [2, 6];
-        let nyDate = new Date(solarYear, baseObj[0] - 1, baseObj[1]);
-        let curDate = new Date(solarYear, solarMonth - 1, solarDay);
-        let diff = Math.round((curDate - nyDate) / 86400000);
-
-        if (diff < 0) {
-            return { year: solarYear - 1, month: 12, day: 20, monthText: "臘", dayText: "二十" };
-        }
-
-        let mIdx = Math.floor(diff / 29.530588);
-        let dIdx = Math.floor(diff % 29.530588) + 1;
-        if (dIdx > 30) dIdx = 30;
+        
+        // 關鍵修正：必須由公曆物件 Solar 轉換為農曆物件 Lunar
+        let solar = Solar.fromYmd(solarYear, solarMonth, solarDay);
+        let lunar = solar.getLunar();
+        let rawMonth = lunar.getMonth();
+        let absMonth = Math.abs(rawMonth);
+        let isLeap = rawMonth < 0;
 
         return {
-            year: solarYear,
-            month: mIdx + 1,
-            day: dIdx,
-            monthText: mNames[mIdx % 12],
-            dayText: dNames[dIdx - 1]
+            year: lunar.getYear(),
+            month: absMonth,
+            day: lunar.getDay(),
+            isLeap: isLeap,
+            monthText: (isLeap ? "閏" : "") + mNames[absMonth - 1],
+            dayText: dNames[lunar.getDay() - 1]
         };
     }
 
@@ -1034,7 +1023,7 @@
 
         document.getElementById('info-solar').innerText = `${y}年${String(m).padStart(2,'0')}月${String(d).padStart(2,'0')}日 ${String(hVal*2).padStart(2,'0')}時14分00秒`;
         let numCN = ["零","一","二","三","四","五","六","七","八","九"];
-        document.getElementById('info-lunar').innerText = `${String(y).split('').map(c=>numCN[c]).join('')}年${lunar.monthText}月${lunar.dayText}`;
+        document.getElementById('info-lunar').innerText = `${String(lunar.year).split('').map(c=>numCN[c]).join('')}年${lunar.monthText}月${lunar.dayText}`;
         document.getElementById('info-sizhu').innerText = `${TianGan[sz.yStem]}${DiZhi[sz.yBranch]} ${TianGan[sz.mStem]}${DiZhi[sz.mBranch]} ${TianGan[sz.dStem]}${DiZhi[sz.dBranch]} ${TianGan[sz.hStem]}${DiZhi[sz.hBranch]}`;
         document.getElementById('info-xunkong').innerText = `${getXunKong(sz.yStem, sz.yBranch).join('')} ${getXunKong(sz.mStem, sz.mBranch).join('')} ${getXunKong(sz.dStem, sz.dBranch).join('')} ${getXunKong(sz.hStem, sz.hBranch).join('')}`;
         document.getElementById('display-nowTime').innerText = `排盤時間：${new Date().toLocaleTimeString('zh-TW')}`;
@@ -1251,7 +1240,7 @@
                             matches.push({
                                 year, month, day, hBranch: hB,
                                 sizhu: `${TianGan[yS]}${DiZhi[yB]} ${TianGan[mS]}${DiZhi[mB]} ${TianGan[dS]}${DiZhi[dB]} ${TianGan[hS]}${DiZhi[hB]}`,
-                                lunarText: `${year}年${lunar.monthText}月${lunar.dayText}`
+                                lunarText: `${lunar.year}年${lunar.monthText}月${lunar.dayText}`
                             });
                         }
                     }
@@ -1310,6 +1299,7 @@
 
     window.onload = function() {
         initReverseDropdowns();
+        switchZhinianMode('yuantang');
         calculateDivination();
     };
 </script>
