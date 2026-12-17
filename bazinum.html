@@ -308,11 +308,11 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 mb-4">
         <div>
           <h3 class="font-serif-tc text-base sm:text-lg font-bold text-stone-900">一、四柱 20 年大運軌跡（點擊卡片可跳轉該運首年）</h3>
-          <p class="text-xs text-stone-500 mt-0.5">39 歲（含）前以月柱當家，40 虛歲起交棒給日柱當家。</p>
+          <p class="text-xs text-stone-500 mt-0.5">39 歲（含）前以月柱當家，40 虛歲起交棒給日柱當家；每張卡片含該大運事業・財運・健康・桃花評級與詳解。</p>
         </div>
         <span id="currentAgeBadge" class="px-3 py-1 rounded-full bg-[#991b1b] text-white text-xs font-bold"></span>
       </div>
-      <div id="majorLuckGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      <div id="majorLuckGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
     <section class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5 space-y-3">
@@ -1400,19 +1400,112 @@ function renderLuckCycles(ctx) {
   const majorGrid = document.getElementById('majorLuckGrid');
   majorGrid.innerHTML = cycles.map((c, idx) => {
     const info = BASE_NUMBERS[c.inNum], acqInfo = BASE_NUMBERS[c.acqNum];
+    const vRel = analyzePairRelation(c.inNum, c.acqNum);
     const helpEl = Object.keys(SHENG_MAP).find(k => SHENG_MAP[k] === info.element);
     const helpDir = Object.values(BASE_NUMBERS).filter(x => x.num > 0 && x.element === helpEl).map(x => `${x.dir}(${x.num})`).join('、');
-    const ev = idx === 0 ? (c.rel.isPositive ? '早年環境穩定、學業得師長照顧。' : '少年獨立早、宜培養抗壓與自律。')
-      : idx === 1 ? (c.rel.isPositive ? '努力容易被看見，35歲後重心轉向務實成家。' : '工作與感情磨合較多，先立業後成家最穩。')
-      : idx === 2 ? ((c.inNum===8||c.inNum===9)&&c.rel.isPositive ? '坐穩土財庫且受生，進入收穫黃金期！' : '40歲後交入日柱，整合團隊穩健經營。')
-      : (c.rel.isPositive ? '晚年與子女溝通順暢、享福安穩。' : '晚年保持財務與空間獨立最和睦。');
+    const isPos = [1, 4, 7, 10].includes(c.inNum);
+    const hasJueOrClash = c.rel.isJue || c.rel.isClash || vRel.isJue || vRel.isClash;
+    const isTreasury = c.inNum === 8 || c.inNum === 9;
+    const isFire = c.inNum === 6 || c.inNum === 7;
+    const isRomancePair = GOOD_MARRIAGE_SET.has(`${innateClean[idx]}-${innateClean[idx === 3 ? 2 : idx + 1]}`) || [2, 5, 6, 10].includes(c.inNum);
+
+    // 1. 事業評級與詳解
+    let cStars = '★★★☆☆ 平穩', cCls = 'bg-stone-100 text-stone-700 border-stone-300', cText = '';
+    if (c.rel.isPositive && vRel.isPositive) {
+      cStars = '★★★★★ 大旺'; cCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      cText = `${isPos ? '四正掌權' : '八斜靈活'}且表裡皆順，適合擴大格局、升遷或建立個人品牌（利：${info.career}）。`;
+    } else if (c.rel.isPositive || vRel.isPositive) {
+      cStars = '★★★★☆ 穩進'; cCls = 'bg-sky-100 text-sky-800 border-sky-300';
+      cText = idx === 0 ? '早年打基礎期，循序累積學識與好習慣，易得師長照顧。'
+        : idx === 1 ? '努力容易被看見，但後天帶磨合，宜先專精一門技術再放大。'
+        : `${info.element}行主運，憑實戰經驗整合資源，穩步向上。`;
+    } else {
+      cStars = '★★☆☆☆ 磨礪'; cCls = 'bg-amber-100 text-amber-800 border-amber-300';
+      cText = `遇「${c.rel.label}」阻力，職場宜低調穩守、避免衝動轉行或與上級硬碰。`;
+    }
+
+    // 2. 財運評級與詳解
+    let wStars = '★★★☆☆ 持平', wCls = 'bg-stone-100 text-stone-700 border-stone-300', wText = '';
+    if (isTreasury && c.rel.isPositive) {
+      wStars = '★★★★★ 聚庫'; wCls = 'bg-amber-100 text-amber-900 border-amber-300';
+      wText = `坐穩 ${c.inNum}(${info.element}) 天然財庫且獲鄰柱相生，中晚年蓄財與資產增值最有力！`;
+    } else if (c.rel.isPositive && !isFire) {
+      wStars = '★★★★☆ 穩進'; wCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      wText = `正財收入穩定，適合透過長期投資或專業變現累積本金。`;
+    } else if (isFire) {
+      wStars = '★★★☆☆ 流通'; wCls = 'bg-amber-50 text-amber-800 border-amber-200';
+      wText = `火氣主運進財快、花費也爽快，建議強制儲蓄或置產鎖住盈餘。`;
+    } else {
+      wStars = '★★☆☆☆ 守財'; wCls = 'bg-red-50 text-red-800 border-red-200';
+      wText = `現金流起伏較大，此二十年忌高槓桿、忌替人作保，守成最吉。`;
+    }
+
+    // 3. 健康評級與詳解
+    let hStars = '★★★★☆ 良好', hCls = 'bg-emerald-100 text-emerald-800 border-emerald-300', hText = '';
+    if (!hasJueOrClash && c.rel.isPositive) {
+      hStars = '★★★★★ 安平'; hCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      hText = `氣場流通無強沖絕，日常保持規律作息並順帶保養「${info.body.split('、')[0]}」即可。`;
+    } else if (hasJueOrClash) {
+      hStars = '★★☆☆☆ 留意'; hCls = 'bg-red-100 text-red-800 border-red-300';
+      hText = `帶沖絕張力，重點防護「${info.health}」；忌長期熬夜透支並建議定期健檢。`;
+    } else {
+      hStars = '★★★☆☆ 保養'; hCls = 'bg-amber-100 text-amber-800 border-amber-300';
+      hText = `留意「${info.health}」與作息平衡，適度運動排汗最助穩定能量。`;
+    }
+
+    // 4. 桃花/人際評級與詳解
+    let lStars = '★★★☆☆ 平實', lCls = 'bg-stone-100 text-stone-700 border-stone-300', lText = '';
+    if (isRomancePair && c.rel.isPositive) {
+      lStars = '★★★★★ 旺緣'; lCls = 'bg-rose-100 text-rose-800 border-rose-300';
+      lText = idx === 0 ? '人緣佳、受長輩與同儕喜愛，青春期社交活躍。'
+        : `異性緣與貴人桃花同步走強，${idx === 1 ? '是遇見正緣與磨合成家的關鍵期。' : '家庭互動溫暖、人脈助益大。'}`;
+    } else if (c.rel.isPositive) {
+      lStars = '★★★★☆ 和順'; lCls = 'bg-rose-50 text-rose-700 border-rose-200';
+      lText = `感情底子穩定、重信任與互相扶持，細水長流型。`;
+    } else {
+      lStars = '★★☆☆☆ 磨合'; lCls = 'bg-stone-100 text-stone-600 border-stone-300';
+      lText = `相處易因忙碌或觀念不同有小摩擦，多傾聽、多留彼此空間即解。`;
+    }
+
     return `
-      <div data-jump-year="${c.startYr}" class="luck-card rounded-xl border ${c.isCur ? 'border-red-700 bg-red-50/40 ring-2 ring-red-700/20' : 'border-stone-200 bg-stone-50 hover:border-amber-400'} p-3.5 space-y-2 cursor-pointer transition">
-        <div class="flex items-center justify-between"><span class="text-xs font-bold text-stone-800">${c.step}</span>${c.isCur?'<span class="px-1.5 py-0.5 rounded-full bg-[#991b1b] text-white text-[10px] font-bold">當前</span>':''}</div>
-        <div class="text-[11px] text-stone-500">${c.years}</div>
-        <div class="flex items-baseline gap-1.5"><span class="font-serif-tc text-2xl font-black text-red-900">${c.inNum}</span><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${info.elClass}">${info.branch}${info.element}</span><span class="text-[10px] text-stone-500">後天${c.acqNum}(${acqInfo.element})</span></div>
-        <div class="text-xs text-stone-700"><strong>具體事件：</strong>${ev}</div>
-        <div class="text-[11px] text-amber-950 bg-amber-50 p-2 rounded-lg border border-amber-200/70"><strong>補益改運：</strong>${helpEl}行（${helpDir}）</div>
+      <div data-jump-year="${c.startYr}" class="luck-card rounded-xl border ${c.isCur ? 'border-red-700 bg-red-50/30 ring-2 ring-red-700/20' : 'border-stone-200 bg-stone-50/70 hover:border-amber-400'} p-4 space-y-3 cursor-pointer transition">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/70 pb-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-serif-tc text-sm sm:text-base font-bold text-stone-900">${c.step}</span>
+              ${c.isCur ? '<span class="px-2 py-0.5 rounded-full bg-[#991b1b] text-white text-[10px] font-bold">當前大運</span>' : ''}
+            </div>
+            <div class="text-[11px] text-stone-500 mt-0.5">${c.years} ・ 鄰柱關係：${c.rel.label}</div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-serif-tc text-2xl font-black text-red-900">${c.inNum}</span>
+            <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${info.elClass}">${info.branch}${info.element}</span>
+            <span class="text-[11px] text-stone-500">後天${c.acqNum}(${acqInfo.element})</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs leading-relaxed">
+          <div class="bg-white rounded-lg p-2.5 border border-stone-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1"><strong>🏛️ 事業</strong><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${cCls}">${cStars}</span></div>
+            <div class="text-stone-600">${cText}</div>
+          </div>
+          <div class="bg-white rounded-lg p-2.5 border border-stone-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1"><strong>💰 財運</strong><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${wCls}">${wStars}</span></div>
+            <div class="text-stone-600">${wText}</div>
+          </div>
+          <div class="bg-white rounded-lg p-2.5 border border-stone-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1"><strong>🌿 健康</strong><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${hCls}">${hStars}</span></div>
+            <div class="text-stone-600">${hText}</div>
+          </div>
+          <div class="bg-white rounded-lg p-2.5 border border-stone-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1"><strong>🌸 桃花</strong><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${lCls}">${lStars}</span></div>
+            <div class="text-stone-600">${lText}</div>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-amber-950 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200/70">
+          <strong>補益改運方：</strong>${helpEl}行（${helpDir}） ・ 點擊此卡片可立即跳轉至 ${c.startYr} 年檢視流月
+        </div>
       </div>
     `;
   }).join('');
