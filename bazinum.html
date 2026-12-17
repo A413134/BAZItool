@@ -1418,13 +1418,27 @@ function renderLuckCycles(ctx) {
     const hasFengLiu = ['2-5','5-2','2-6','6-2','8-11','11-8','8-12','12-8'].includes(pairKey);
     const hasVerticalClash = vRel.isClash || vRel.isJue;
     const hasHorizontalBad = !c.rel.isPositive || c.rel.isClash || c.rel.isJue;
+    const leftRel = idx > 0 ? analyzePairRelation(innateClean[idx - 1], c.inNum) : null;
+    const rightRel = idx < 3 ? analyzePairRelation(c.inNum, innateClean[idx + 1]) : null;
+    const isClampedSupport = (leftRel && leftRel.type === 'sheng-down') && (rightRel && rightRel.type === 'sheng-up');
+    const isHeavyOutput = (rightRel && rightRel.type === 'sheng-down') && !isTreasury;
 
-    // 1. 事業評級與詳解
+    // 1. 事業評級與詳解（依階段、四正/八斜與夾生能量拉開層次）
     let cStars = '★★★☆☆ 穩進', cCls = 'bg-sky-50 text-sky-800 border-sky-200', cText = '';
     if (idx === 0) {
-      cStars = c.rel.isPositive ? '★★★☆☆ 穩進' : '★★☆☆☆ 磨練';
+      cStars = c.rel.isPositive ? '★★★☆☆ 蓄勢打底' : '★★☆☆☆ 磨練起步';
       cCls = c.rel.isPositive ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-amber-50 text-amber-800 border-amber-200';
-      cText = c.rel.isPositive ? '早年打基礎期，循序累積學識與好習慣，易得師長照顧。' : '早年獨立性強，適合從實作與抗壓中鍛鍊本事。';
+      cText = c.rel.isPositive ? '早年學業與性格養成期，得長輩與環境庇護，屬打地基階段。' : '早年獨立性強，適合從實作與抗壓中鍛鍊本事。';
+    } else if (isClampedSupport && !hasHorizontalBad) {
+      cStars = '★★★★★ 掌權收成'; cCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      cText = `獲左右雙柱夾生能量最飽滿！前期累積的口碑與人脈全面變現，步入管理掌權黃金期。`;
+    } else if (isPos && isHeavyOutput) {
+      cStars = '★★★★☆ 拼搏輸出'; cCls = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+      cText = `坐四正(${c.inNum})正派有威信，但向外輸出能量極大，屬於高強度打拼、先耕耘後收割的二十年。`;
+    } else if (idx === 3) {
+      cStars = c.rel.isPositive ? '★★★☆☆ 經驗傳承' : '★★☆☆☆ 宜退居幕後';
+      cCls = c.rel.isPositive ? 'bg-stone-100 text-stone-700 border-stone-300' : 'bg-amber-50 text-amber-800 border-amber-200';
+      cText = '晚年精力轉向顧問指導與經驗傳承，重質不重量、保持節奏最舒心。';
     } else if (isPos && c.rel.isPositive && !hasVerticalClash) {
       cStars = '★★★★★ 掌權'; cCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
       cText = '坐四正正印且先後天順生，易進核心管理層或獲大機構賞識提攜。';
@@ -1444,25 +1458,41 @@ function renderLuckCycles(ctx) {
     if (isTreasury && c.rel.isPositive) {
       wStars = '★★★★★ 聚庫'; wCls = 'bg-amber-100 text-amber-900 border-amber-300';
       wText = `坐穩 ${c.inNum}(${info.element}) 天然財庫且獲鄰柱相生，中晚年蓄財與資產增值最有力！`;
+    } else if (idx === 0) {
+      wStars = c.rel.isPositive ? '★★★☆☆ 庇護無憂' : '★★☆☆☆ 節儉打底';
+      wCls = c.rel.isPositive ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-stone-100 text-stone-600 border-stone-300';
+      wText = '早年財務多由家庭支應，重在培養正確金錢觀。';
     } else if (c.rel.isPositive && !isFire) {
       wStars = '★★★★☆ 穩進'; wCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
       wText = `正財收入穩定，適合透過長期投資或專業變現累積本金。`;
     } else if (isFire) {
-      wStars = '★★★☆☆ 流通'; wCls = 'bg-amber-50 text-amber-800 border-amber-200';
-      wText = `火氣主運進財快、花費也爽快，建議強制儲蓄或置產鎖住盈餘。`;
+      wStars = idx === 3 ? '★★★★☆ 守成有餘' : '★★★☆☆ 財來財去';
+      wCls = idx === 3 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200';
+      wText = idx === 3
+        ? '晚年火氣回生家庭，若中年已置產蓄庫，此時開支可控、生活寬裕。'
+        : '火氣主運進財快、花費也爽快，建議強制儲蓄或置產鎖住盈餘。';
     } else {
       wStars = '★★☆☆☆ 守財'; wCls = 'bg-red-50 text-red-800 border-red-200';
       wText = `現金流起伏較大，此二十年忌高槓桿、忌替人作保，守成最吉。`;
     }
 
-    // 3. 健康評級與詳解
+    // 3. 健康評級與詳解（依年齡段與縱向暗沖敏感度拉開差異）
     let hStars = '★★★★☆ 良好', hCls = 'bg-emerald-100 text-emerald-800 border-emerald-300', hText = '';
-    if (!hasJueOrClash && c.rel.isPositive) {
+    if (idx === 0 && !hasHorizontalBad) {
+      hStars = '★★★★☆ 元氣足'; hCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      hText = `青少年底子不錯，雖帶縱向暗沖但橫向無克，日常留意「${info.body.split('、')[0]}」即可。`;
+    } else if (!hasJueOrClash && c.rel.isPositive) {
       hStars = '★★★★★ 安平'; hCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
       hText = `氣場流通無強沖絕，日常保持規律作息並順帶保養「${info.body.split('、')[0]}」即可。`;
+    } else if (idx === 1 && hasVerticalClash) {
+      hStars = '★★★☆☆ 防過勞'; hCls = 'bg-amber-100 text-amber-900 border-amber-300';
+      hText = `青壯年衝勁強但容易熬夜耗神，重點保養「${info.health}」與睡眠品質。`;
+    } else if (idx === 2 && isClampedSupport) {
+      hStars = '★★★☆☆ 防燥熱'; hCls = 'bg-amber-50 text-amber-900 border-amber-200';
+      hText = `中年壓力與應酬增多，${info.element}行受雙柱夾生略偏燥，建議定期健檢並清淡飲食。`;
     } else if (hasJueOrClash) {
-      hStars = '★★☆☆☆ 留意'; hCls = 'bg-red-100 text-red-800 border-red-300';
-      hText = `帶沖絕張力，重點防護「${info.health}」；忌長期熬夜透支並建議定期健檢。`;
+      hStars = '★★☆☆☆ 重點保養'; hCls = 'bg-red-100 text-red-800 border-red-300';
+      hText = `晚年或帶沖絕張力階段，重點防護「${info.health}」；作息規律、適度慢運動最實在。`;
     } else {
       hStars = '★★★☆☆ 保養'; hCls = 'bg-amber-100 text-amber-800 border-amber-300';
       hText = `留意「${info.health}」與作息平衡，適度運動排汗最助穩定能量。`;
@@ -1470,17 +1500,21 @@ function renderLuckCycles(ctx) {
 
     // 4. 桃花/人際評級與詳解（區分「外緣」與「命主本人主觀感受」）
     let lStars = '★★★☆☆ 平實', lCls = 'bg-stone-100 text-stone-700 border-stone-300', lText = '';
-    if (isPureMaleYin && idx <= 1) {
+    if (isPureMaleYin && idx === 0) {
+      lStars = '★★☆☆☆ 慢熱內斂'; lCls = 'bg-amber-50 text-amber-900 border-amber-200';
+      lText = '男命先天陰多，外緣不算差但性格偏慢熱內斂、有話易藏心裡；早年感情多屬試探或暗戀，較難有輕鬆開花感。';
+    } else if (isPureMaleYin && idx === 1) {
       lStars = '★★☆☆☆ 成敗反覆／宜晚婚'; lCls = 'bg-amber-100 text-amber-900 border-amber-300';
-      lText = idx === 0
-        ? '男命先天陰多，外緣不算差但性格偏慢熱內斂、有話易藏心裡；早年感情多屬暗戀或試探，主觀上較難有輕鬆開花感。'
-        : '外在雖不缺接觸機會，但缺乏「陰陽相生」點火且後天暗沖，前段感情容易「成成敗敗」；主觀上常覺得推進卡關、消耗大，適合晚婚或放慢節奏。';
+      lText = '外在雖不缺接觸機會，但缺乏「陰陽相生」點火且後天暗沖，前段感情容易「成成敗敗」；主觀上常覺得推進卡關、消耗大，適合晚婚。';
     } else if (isPureMaleYin && idx === 2) {
-      lStars = c.rel.isPositive ? '★★★☆☆ 漸入佳境／重務實' : '★★☆☆☆ 磨合拉鋸';
-      lCls = c.rel.isPositive ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-100 text-amber-900 border-amber-300';
+      lStars = c.rel.isPositive ? '★★★★☆ 漸入佳境／重務實' : '★★☆☆☆ 磨合拉鋸';
+      lCls = c.rel.isPositive ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300';
       lText = c.rel.isPositive
-        ? '40 歲後交棒日柱夫妻宮，不再像年輕時容易空轉消耗；重心轉向務實相處與家庭經營，遇陽性開朗或流年引動即可漸入佳境。'
+        ? '40 歲後交棒日柱夫妻宮，不再像年輕時容易空轉消耗；重心轉向務實相處與家庭經營，遇流年引動即可穩定下來。'
         : '雖已進入夫妻宮大運，但鄰柱帶張力，相處切忌悶在心裡冷戰，有話溫和直說最能守住關係。';
+    } else if (isPureMaleYin && idx === 3) {
+      lStars = '★★★☆☆ 安穩陪伴'; lCls = 'bg-rose-50 text-rose-700 border-rose-200';
+      lText = '晚年感情偏向細水長流的陪伴，少一點急躁、多一點體諒，家庭氣氛自然溫暖。';
     } else if (isPureFemaleYang && idx <= 1) {
       lStars = '★★☆☆☆ 強勢磨合／宜晚婚'; lCls = 'bg-amber-100 text-amber-900 border-amber-300';
       lText = '女命先天陽剛獨立，標準高、不將就，前期感情主觀上較難遇到能真正配合自己的對象，晚婚更穩。';
