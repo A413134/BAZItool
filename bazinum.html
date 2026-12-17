@@ -502,7 +502,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button id="btnPrintPdfModal" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">列印 / 另存為 PDF</button>
-        <button id="btnDownloadHtmlReport" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">下載離線報告檔(.html)</button>
+        <button id="btnDownloadMdReport" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">匯出報告檔(.md)</button>
         <button id="btnClosePdfModal" type="button" class="px-3 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-100 text-xs font-bold cursor-pointer">關閉</button>
       </div>
     </div>
@@ -2153,21 +2153,172 @@ function openFullPDFReport() {
   document.getElementById('pdfReportModal').classList.remove('hidden');
 }
 
-function downloadStandaloneReportHTML() {
+function htmlToText(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = (html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li|tr)>/gi, '\n');
+  return (tmp.textContent || tmp.innerText || '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function buildFullReportMarkdown(ctx) {
+  if (!ctx) return '';
+  const {
+    gender, birthData, targetYear, nominalAge, isPost39,
+    innateClean, acquiredClean, realArr, virtualArr, missingElements,
+    rulingInnate, rulingInfo, yuanShenEl, taiseiInnate,
+    taiseiStem, taiseiBranch, taiseiZodiac, r1, r2, r3, ar1, ar2, ar3,
+    effectiveYang, effectiveYin
+  } = ctx;
+  const nowStr = new Date().toLocaleString('zh-Hant');
+
+  const lines = [];
+  lines.push(`# 八字神數全息命理詳細報告`);
+  lines.push(``);
+  lines.push(`- **產出時間**：${nowStr}`);
+  lines.push(`- **性別**：${gender === 'male' ? '乾造（男）' : '坤造（女）'}`);
+  lines.push(`- **推算流年**：${targetYear} ${taiseiStem}${taiseiBranch}${taiseiZodiac}年（虛歲 ${nominalAge} 歲）`);
+  lines.push(``);
+
+  lines.push(`## 一、排盤基準與四柱先後天雙盤`);
+  lines.push(``);
+  lines.push(`- **生辰曆法**：${birthData.lunarText}（${birthData.solarStr}）`);
+  lines.push(`- **先天命盤**：\`${innateClean.join(' — ')}\` ｜ 關係：${r1.label}、${r2.label}、${r3.label} ｜ 陰陽比例：${effectiveYang}陽${effectiveYin}陰`);
+  lines.push(`- **後天命盤（±6）**：\`${acquiredClean.join(' — ')}\` ｜ 關係：${ar1.label}、${ar2.label}、${ar3.label}`);
+  lines.push(`- **本人當令數**：${rulingInnate}（${rulingInfo.branch}・${rulingInfo.element}・${isPost39 ? '40虛歲後看日柱' : '39歲前看月柱'}） ｜ 元神：${yuanShenEl}`);
+  lines.push(`- **實數**：${realArr.join('、')} ｜ **虛數**：${virtualArr.length ? virtualArr.join('、') : '無'} ｜ **缺行**：${missingElements.length ? missingElements.join('、') : '五行俱全'}`);
+  lines.push(``);
+  lines.push(`### 十四絕與結構排雷`);
+  lines.push(htmlToText(document.getElementById('baJueAlertBox')?.innerHTML));
+  lines.push(``);
+  lines.push(htmlToText(document.getElementById('structureCardsGrid')?.innerHTML));
+  lines.push(``);
+
+  lines.push(`## 二、五大維度全息精斷（本命 × 大運 × 流年）`);
+  lines.push(``);
+  document.querySelectorAll('#fivePillarsContainer article').forEach(art => {
+    const title = art.querySelector('h4')?.textContent?.trim() || '';
+    lines.push(`### ${title}`);
+    art.querySelectorAll('div.space-y-1\\.5 > div').forEach(d => {
+      lines.push(`- ${d.textContent.trim()}`);
+    });
+    lines.push(``);
+  });
+
+  lines.push(`## 三、桃花姻緣與《三十二大婚姻》深度精算`);
+  lines.push(``);
+  lines.push(htmlToText(document.querySelector('#romanceDeepAnalysisBox > div')?.innerHTML));
+  lines.push(``);
+  lines.push(`| 流年(虛歲) | 太歲 / 當令 | 姻緣等級 | 實戰走向與建議 |`);
+  lines.push(`| :--- | :--- | :--- | :--- |`);
+  document.querySelectorAll('#romanceDeepAnalysisBox tbody tr').forEach(tr => {
+    const cols = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+    if (cols.length >= 4) lines.push(`| ${cols.join(' | ')} |`);
+  });
+  lines.push(``);
+
+  lines.push(`## 四、事業・財運・健康 原典深度精算`);
+  lines.push(``);
+  document.querySelectorAll('#deepThreePillarsBox > div').forEach(div => {
+    lines.push(htmlToText(div.innerHTML));
+    lines.push(``);
+  });
+
+  lines.push(`## 五、四柱 20 年大運軌跡詳解`);
+  lines.push(``);
+  document.querySelectorAll('#majorLuckGrid > div').forEach(card => {
+    lines.push(`### ${card.querySelector('.font-serif-tc')?.textContent?.trim() || '大運'}`);
+    lines.push(htmlToText(card.innerHTML));
+    lines.push(``);
+  });
+
+  lines.push(`## 六、${targetYear} ${taiseiStem}${taiseiBranch}${taiseiZodiac}年 流年與十二流月詳解`);
+  lines.push(``);
+  lines.push(htmlToText(document.getElementById('annualLuckSummaryCard')?.innerHTML));
+  lines.push(``);
+  lines.push(`| 農曆流月 | 流月／交感卦 | 實虛與生克 | 本月三維大白話具體事件 ＆ 動態微調建議 |`);
+  lines.push(`| :--- | :--- | :--- | :--- |`);
+  document.querySelectorAll('#monthlyLuckTableBody tr').forEach(tr => {
+    const cols = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+    if (cols.length >= 4) lines.push(`| ${cols.join(' | ')} |`);
+  });
+  lines.push(``);
+
+  lines.push(`## 七、本命 8 大核心卦象《一百六十九卦》詩訣與白話`);
+  lines.push(``);
+  lines.push(`| 宮位 | 卦名 | 卦性 | 原典詩訣與白話詳解 |`);
+  lines.push(`| :--- | :--- | :--- | :--- |`);
+  const hexSlots = [
+    ['先天年月(青年)', innateClean[0], innateClean[1]],
+    ['先天月日(夫妻)', innateClean[1], innateClean[2]],
+    ['先天日時(晚年)', innateClean[2], innateClean[3]],
+    ['先天首尾(總應)', innateClean[0], innateClean[3]],
+    ['後天年月(本質)', acquiredClean[0], acquiredClean[1]],
+    ['後天月日(實況)', acquiredClean[1], acquiredClean[2]],
+    ['後天日時(落點)', acquiredClean[2], acquiredClean[3]],
+    [`流年交感(${targetYear})`, taiseiInnate, rulingInnate]
+  ];
+  hexSlots.forEach(([tag, u, l]) => {
+    const h = getHexagramData(u, l);
+    lines.push(`| ${tag} | ${u}-${l} ${h.title} | ${h.guaNature} | 「${h.poem}」 ${h.plain} |`);
+  });
+  lines.push(``);
+
+  lines.push(`## 八、專屬《九字方針》改運方案・三元病理與居家忌物`);
+  lines.push(``);
+  lines.push(htmlToText(document.getElementById('actionableRemedyPlanGrid')?.innerHTML));
+  lines.push(``);
+  lines.push(`### 三元左右病理提醒`);
+  lines.push(htmlToText(document.getElementById('pathologySummaryBox')?.innerHTML));
+  lines.push(``);
+  lines.push(`### 12 方位居家錯位忌物與禁去死地`);
+  lines.push(`| 實數與方位 | 該方位忌放之對立物 | 禁去死地方位 |`);
+  lines.push(`| :--- | :--- | :--- |`);
+  realArr.forEach(n => {
+    const t = FENGSHUI_TABOO_DB[n];
+    lines.push(`| ${n}・${t.dir} | ${t.badObj} | ${t.deadDir} |`);
+  });
+  lines.push(``);
+
+  lines.push(`## 九、1–100 歲全景推演總表（精要版）`);
+  lines.push(``);
+  lines.push(`| 虛歲(西元) | 太歲(先/後) | 當令 | 事業 | 財運 | 健康 | 姻緣 |`);
+  lines.push(`| :--- | :--- | :--- | :--- | :--- | :--- | :--- |`);
+  const isYangEff = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
+  for (let age = 1; age <= 100; age++) {
+    const yr = birthData.lunarYear + age - 1;
+    const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
+    const tAcq = getAcquiredNum(tIn);
+    const rIn = age >= 40 ? innateClean[2] : innateClean[1];
+    const rAcq = age >= 40 ? acquiredClean[2] : acquiredClean[1];
+    const yRel = analyzePairRelation(tIn, rIn), yaRel = analyzePairRelation(tAcq, rAcq);
+    const chong = LIU_CHONG_SET.has(`${tIn}-${innateClean[0]}`);
+    const jue = BA_JUE_SET.has(`${tIn}-${innateClean[0]}`);
+    const tY = isYangEff(tIn, rIn), rY = isYangEff(rIn, tIn);
+    const career = (yRel.isPositive && yaRel.isPositive) ? '順遂' : (yRel.isClash || yRel.isJue ? '變動' : '穩守');
+    const wealth = (yRel.isPositive && yaRel.isPositive) ? '聚財/穩進' : (!yRel.isPositive && !yaRel.isPositive ? '守財' : '留意支出');
+    const health = chong ? '沖太歲' : (jue ? '絕太歲' : '安平');
+    const love = (yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY) ? '正緣' : (yRel.isPositive && yaRel.isPositive ? '順遂' : '磨合');
+    lines.push(`| ${age}歲 (${yr}) | ${tIn}/${tAcq} ${ZODIACS[tIn-1]} | ${rIn}(${age>=40?'日':'月'}) | ${career} | ${wealth} | ${health} | ${love} |`);
+  }
+  lines.push(``);
+  lines.push(`---`);
+  lines.push(`> 註：傳統數術推演僅供人生規劃與起居養生參考，健康問題請務必以正規醫療診治為準。`);
+  return lines.join('\n');
+}
+
+function downloadStandaloneReportMD() {
   if (!appState.lastCtx) return;
   const c = appState.lastCtx;
-  const bodyHtml = buildFullReportHTML(c);
-  const fullDoc = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>八字神數詳細報告_${c.targetYear}</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;background:#fff;color:#1e293b;max-width:960px;margin:0 auto;padding:24px;line-height:1.6;font-size:13px;}.pdf-section{border:1px solid #d6d3d1;border-radius:10px;padding:14px;margin-bottom:16px;}.pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}.pdf-table th,.pdf-table td{border:1px solid #d6d3d1;padding:6px 8px;text-align:left;vertical-align:top;}.pdf-table th{background:#292524;color:#fef3c7;}@media print{.pdf-page-break{page-break-before:always;}}</style></head><body>${bodyHtml}</body></html>`;
-  const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+  const mdText = buildFullReportMarkdown(c);
+  const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `八字神數詳細報告_${c.birthData.lunarYear}_${c.targetYear}.html`;
+  a.download = `八字神數詳細報告_${c.birthData.lunarYear}_${c.targetYear}.md`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('已下載離線報告檔（.html），用瀏覽器開啟後按 Ctrl+P 即可另存為 PDF！');
+  showToast('已匯出 Markdown 報告檔（.md）！');
 }
 
 // === 伍、啟動與事件綁定 ===
@@ -2263,7 +2414,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnPrintPdfModal').addEventListener('click', () => {
     window.print();
   });
-  document.getElementById('btnDownloadHtmlReport').addEventListener('click', downloadStandaloneReportHTML);
+  document.getElementById('btnDownloadMdReport').addEventListener('click', downloadStandaloneReportMD);
 
   document.getElementById('btnCalculate').addEventListener('click', runCalculation);
   document.getElementById('targetYearInput').addEventListener('change', runCalculation);
