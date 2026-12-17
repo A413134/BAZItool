@@ -1149,9 +1149,11 @@ function renderFivePillars(ctx) {
   const isYangEff = (n, neighbor) => n === 6 ? !BASE_NUMBERS[neighbor].isYang : BASE_NUMBERS[n].isYang;
   const mYang = isYangEff(innateClean[1], innateClean[2]);
   const dYang = isYangEff(innateClean[2], innateClean[1]);
-  const relVerb = r2.isPositive ? '生' : '克';
+  const relVerb = r2.type === 'same' ? '比和' : (r2.isPositive ? '生' : '克');
   const pairPolarity = `${mYang?'陽':'陰'}${relVerb}${dYang?'陽':'陰'}`;
-  const patternDesc = (YINYANG_MARRIAGE_PATTERNS[gender] && YINYANG_MARRIAGE_PATTERNS[gender][pairPolarity]) || '雙方相處重在真誠溝通與彼此包容。';
+  const patternDesc = r2.type === 'same'
+    ? '夫妻宮同氣比和，彼此節奏接近、容易互相理解，但少了異性互補張力，相處宜多製造新鮮感與共同目標。'
+    : ((YINYANG_MARRIAGE_PATTERNS[gender] && YINYANG_MARRIAGE_PATTERNS[gender][pairPolarity]) || '雙方相處重在真誠溝通與彼此包容。');
   const brightDark = r2.isPositive && ar2.isPositive ? '表裡皆順（靜態穩定，愈久愈有默契）'
     : (r2.isPositive && !ar2.isPositive ? '明生暗克（前期甜美，後期須防溝通冷戰）'
     : (!r2.isPositive && ar2.isPositive ? '明克暗生（打不散的冤家，拌嘴但不易離散）' : '表裡皆帶磨合（宜晚婚、多留個人空間）'));
@@ -1159,7 +1161,11 @@ function renderFivePillars(ctx) {
   const foundTags = [];
   for (let i = 0; i < 3; i++) {
     const k = `${innateClean[i]}-${innateClean[i+1]}`;
+    const ak = `${acquiredClean[i]}-${acquiredClean[i+1]}`;
     if (GOOD_MARRIAGE_SET.has(k)) foundTags.push(`✨ <strong>五大好夫妻正緣組（${k}）</strong>：陰陽互補、雙向奔赴。`);
+    if (k === '6-11' || k === '11-6' || ak === '6-11' || ak === '11-6') {
+      foundTags.push(`⚠️ <strong>後天／先天帶 6-11（${i===1?'夫妻宮':(i===0?'年月':'日時')}）</strong>：火金相戰屬原典十六絕命婚提示組合，宜晚婚、忌急躁冷戰，平時多用黃土色系（8/9）通關調和。`);
+    }
     ROMANCE_SPECIAL_TAGS.forEach(tag => {
       if (tag.set.has(k)) foundTags.push(`<strong>${tag.name}（${k}）</strong>：${tag.desc}`);
     });
@@ -1178,7 +1184,8 @@ function renderFivePillars(ctx) {
     const rAcqY = ageY >= 40 ? acquiredClean[2] : acquiredClean[1];
     const yRel = analyzePairRelation(tIn, rInY), yaRel = analyzePairRelation(tAcq, rAcqY);
     const tY = isYangEff(tIn, rInY), rY = isYangEff(rInY, tIn);
-    const star = (yRel.isPositive && yaRel.isPositive && tY !== rY) ? '★★★★★ 正緣'
+    const isRealSheng = yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY;
+    const star = isRealSheng ? '★★★★★ 正緣'
       : (tIn === innateClean[2] && yRel.isPositive ? '★★★★ 夫妻宮歸位'
       : (yRel.isPositive && yaRel.isPositive ? '★★★ 順遂' : '△ 磨合守穩'));
     const advice = (yRel.isPositive && yaRel.isPositive) ? '適合認識合拍對象、感情升溫或討論成家。' : '情緒忙碌易有誤會，放慢節奏多傾聽。';
@@ -1300,7 +1307,7 @@ function renderCenturyTimeline(ctx) {
 
     const tYang = isYangEff(tIn, rIn), rYang = isYangEff(rIn, tIn);
     let loveBadge = '平淡', loveCls = 'text-stone-500';
-    if (yRel.isPositive && yaRel.isPositive && tYang !== rYang) { loveBadge = '★★★★★ 正緣'; loveCls = 'text-rose-700 font-bold'; }
+    if (yRel.type.startsWith('sheng') && yaRel.isPositive && tYang !== rYang) { loveBadge = '★★★★★ 正緣'; loveCls = 'text-rose-700 font-bold'; }
     else if (tIn === innateClean[2] && yRel.isPositive) { loveBadge = '★★★★ 歸位'; loveCls = 'text-rose-700 font-bold'; }
     else if (yRel.isPositive && yaRel.isPositive) { loveBadge = '★★★ 桃花順'; loveCls = 'text-rose-600 font-bold'; }
     else if (!yRel.isPositive && !yaRel.isPositive) { loveBadge = '△ 防磨合'; loveCls = 'text-stone-500'; }
@@ -1409,9 +1416,10 @@ function renderLuckCycles(ctx) {
     const isFire = c.inNum === 6 || c.inNum === 7;
     const neighborIdx = idx === 3 ? 2 : idx + 1;
     const pairKey = `${innateClean[idx]}-${innateClean[neighborIdx]}`;
+    const isYangEffLuck = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
     const hasYinYangSheng = (nA, nB) => {
       const r = analyzePairRelation(nA, nB);
-      return r.isPositive && BASE_NUMBERS[nA].isYang !== BASE_NUMBERS[nB].isYang;
+      return r.type.startsWith('sheng') && isYangEffLuck(nA, nB) !== isYangEffLuck(nB, nA);
     };
     const isPureMaleYin = gender === 'male' && effectiveYin >= 3;
     const isPureFemaleYang = gender === 'female' && effectiveYang >= 3;
