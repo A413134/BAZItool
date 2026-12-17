@@ -30,6 +30,24 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1ede4; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* PDF 列印專屬排版：確保繁體中文清晰無亂碼、自動分頁 */
+    #pdfPrintArea { display: none; }
+    @media print {
+      body { background: #ffffff !important; color: #111827 !important; }
+      header, main, footer, #toastBanner, #pdfReportModal { display: none !important; }
+      #pdfPrintArea {
+        display: block !important;
+        padding: 12mm 10mm;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      .pdf-section { page-break-inside: avoid; margin-bottom: 14px; border: 1px solid #d6d3d1; border-radius: 8px; padding: 10px 12px; }
+      .pdf-table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px; }
+      .pdf-table th, .pdf-table td { border: 1px solid #d6d3d1; padding: 4px 6px; text-align: left; vertical-align: top; }
+      .pdf-table th { background-color: #292524 !important; color: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pdf-page-break { page-break-before: always; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -53,6 +71,9 @@
       </button>
       <button id="btnCopySummary" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#991b1b] hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer">
         複製白話總結
+      </button>
+      <button id="btnExportPDF" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-400/50 text-xs font-bold transition cursor-pointer">
+        匯出完整PDF報告
       </button>
     </div>
   </div>
@@ -470,6 +491,27 @@
     <span>註：傳統數術僅供規劃參考，健康診治請以正規醫療為準。</span>
   </div>
 </footer>
+
+<!-- PDF 完整報告預覽彈窗 -->
+<div id="pdfReportModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+  <div class="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="bg-[#1c1917] text-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="font-serif-tc font-bold text-sm sm:text-base text-amber-100">📄 完整命理詳細報告預覽（A4 PDF 格式）</h3>
+        <p class="text-[11px] text-stone-400">點選「列印 / 另存為 PDF」後，於目的地選擇「另存為 PDF」即可下載高畫質繁中報告。</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnPrintPdfModal" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">列印 / 另存為 PDF</button>
+        <button id="btnDownloadHtmlReport" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">下載離線報告檔(.html)</button>
+        <button id="btnClosePdfModal" type="button" class="px-3 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-100 text-xs font-bold cursor-pointer">關閉</button>
+      </div>
+    </div>
+    <div id="pdfPreviewContent" class="flex-1 overflow-y-auto p-5 sm:p-7 bg-stone-50 text-stone-800 text-xs leading-relaxed space-y-4"></div>
+  </div>
+</div>
+
+<!-- 列印時專用的隱藏容器 -->
+<div id="pdfPrintArea"></div>
 
 <script>
 // === 壹、核心基礎資料庫 ===
@@ -1782,172 +1824,172 @@ function renderHexagramsAndPathology(ctx) {
   renderCustomPathology();
 }
 
-function renderCustomHexagram() {
-  const u = parseInt(document.getElementById('hexUpperSelect').value, 10) || 0;
-  const l = parseInt(document.getElementById('hexLowerSelect').value, 10) || 0;
-  const h = getHexagramData(u, l);
-  document.getElementById('customHexagramResult').innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <span class="font-serif-tc text-base font-bold text-red-950">${u}-${l} ${h.title}</span>
-      <div class="flex gap-1.5"><span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${h.guaNatureClass}">${h.guaNature}</span><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">${h.evolveTag}</span></div>
-    </div>
-    <div class="p-2.5 rounded-lg bg-white border border-amber-200 font-serif-tc text-sm mb-2"><strong>【原典詩訣】</strong>${h.poem}</div>
-    <div class="text-xs sm:text-sm text-stone-700"><strong>【大白話翻譯】</strong>${h.plain}</div>
-  `;
-}
+// === 肆之二、完整命理詳細報告 PDF 產生器 ===
+function buildFullReportHTML(ctx) {
+  if (!ctx) return '<p>尚未產生排盤資料。</p>';
+  const {
+    gender, birthData, targetYear, nominalAge, isPost39,
+    innateClean, acquiredClean, realArr, virtualArr, missingElements,
+    rulingInnate, rulingInfo, yuanShenEl, taiseiInnate, taiseiAcquired,
+    taiseiStem, taiseiBranch, taiseiZodiac, r1, r2, r3, ar1, ar2, ar3,
+    effectiveYang, effectiveYin
+  } = ctx;
+  const nowStr = new Date().toLocaleString('zh-Hant');
 
-function renderCustomPathology() {
-  const k = document.getElementById('pathologySelect').value;
-  const d = PATHOLOGY_DB[k];
-  if (!d) return;
-  document.getElementById('pathologyCustomBox').innerHTML =
-    `<div><strong>查詢數組【${k}】原典三元參考：</strong></div><div>• 上三元(頭頸)：${d.upper} ｜ 中三元(胸腹)：${d.mid} ｜ 下三元(腰腿)：${d.lower}</div>`;
-}
+  // 擷取已渲染的各區塊重點文字（確保與畫面 100% 一致）
+  const baJueHtml = document.getElementById('baJueAlertBox')?.innerHTML || '';
+  const structureHtml = document.getElementById('structureCardsGrid')?.innerHTML || '';
+  const fivePillarsHtml = document.getElementById('fivePillarsContainer')?.innerHTML || '';
+  const romanceDeepHtml = document.getElementById('romanceDeepAnalysisBox')?.innerHTML || '';
+  const deepThreeHtml = document.getElementById('deepThreePillarsBox')?.innerHTML || '';
+  const majorLuckHtml = document.getElementById('majorLuckGrid')?.innerHTML || '';
+  const annualSummaryHtml = document.getElementById('annualLuckSummaryCard')?.innerHTML || '';
+  const monthlyRowsHtml = document.getElementById('monthlyLuckTableBody')?.innerHTML || '';
+  const remedyPlanHtml = document.getElementById('actionableRemedyPlanGrid')?.innerHTML || '';
+  const pathologyHtml = document.getElementById('pathologySummaryBox')?.innerHTML || '';
+  const tabooHtml = document.getElementById('fengshuiTabooContainer')?.innerHTML || '';
+  const crossHtml = document.getElementById('crossSystemGrid')?.innerHTML || '';
 
-// === 頁籤五：車牌／手機號碼檢測＆點點通關 ===
-function parsePlateNumbers(rawStr, smart) {
-  const digits = rawStr.replace(/\D/g, '');
-  if (!digits) return [];
-  if (!smart) return digits.split('').map(Number);
-  const res = [];
-  for (let i = 0; i < digits.length; i++) {
-    const two = digits.slice(i, i + 2);
-    if (two === '10' || two === '11' || two === '12') { res.push(Number(two)); i++; }
-    else res.push(Number(digits[i]));
-  }
-  return res;
-}
-function getBridgeDot(elA, elB) {
-  const pair = `${elA}-${elB}`;
-  if (pair === '火-金' || pair === '金-火') return { cls:'dot-yellow', count:2, colorName:'黃色(土通關)' };
-  if (pair === '土-水' || pair === '水-土' || pair === '土-土') return { cls:'dot-black', count:2, colorName:'黑色(本派金通關)' };
-  if (pair === '水-火' || pair === '火-水') return { cls:'dot-green', count:4, colorName:'綠色(木通關)' };
-  if (pair === '金-木' || pair === '木-金') return { cls:'dot-blue', count:2, colorName:'藍色(水通關)' };
-  return { cls:'dot-red', count:2, colorName:'紅色(火通關)' };
-}
-function analyzePlate() {
-  const raw = document.getElementById('plateInput').value || '9118';
-  const smart = document.getElementById('plateSmartMode').checked;
-  const nums = parsePlateNumbers(raw, smart);
-  if (!nums.length) return;
+  // 8 大核心卦
+  const hexSlots = [
+    ['先天年月(青年)', innateClean[0], innateClean[1]],
+    ['先天月日(夫妻)', innateClean[1], innateClean[2]],
+    ['先天日時(晚年)', innateClean[2], innateClean[3]],
+    ['先天首尾(總應)', innateClean[0], innateClean[3]],
+    ['後天年月(本質)', acquiredClean[0], acquiredClean[1]],
+    ['後天月日(實況)', acquiredClean[1], acquiredClean[2]],
+    ['後天日時(落點)', acquiredClean[2], acquiredClean[3]],
+    [`流年交感(${targetYear})`, taiseiInnate, rulingInnate]
+  ];
+  const hexTableRows = hexSlots.map(([tag, u, l]) => {
+    const h = getHexagramData(u, l);
+    return `<tr><td><strong>${tag}</strong></td><td>${u}-${l} ${h.title}</td><td>${h.guaNature}</td><td>「${h.poem}」<br/>${h.plain}</td></tr>`;
+  }).join('');
 
-  const acq = nums.map(n => n === 0 ? 0 : (n <= 6 ? n + 6 : n - 6));
-  const innateClashes = [], acqClashes = [], hiddenFires = [];
-  for (let i = 0; i < nums.length - 1; i++) {
-    const a = nums[i], b = nums[i+1];
-    if (a !== 0 && b !== 0) {
-      const rIn = analyzePairRelation(a, b);
-      if (!rIn.isPositive) innateClashes.push({ i, a, b, label:rIn.label, dot:getBridgeDot(BASE_NUMBERS[a].element, BASE_NUMBERS[b].element) });
-      const aa = acq[i], ab = acq[i+1];
-      const rAcq = analyzePairRelation(aa, ab);
-      if (!rAcq.isPositive) acqClashes.push({ i, a:aa, b:ab, label:rAcq.label, dot:getBridgeDot(BASE_NUMBERS[aa].element, BASE_NUMBERS[ab].element) });
-      if (rIn.isPositive && (a + b === 6 || a + b === 7)) hiddenFires.push(`${a}+${b}=${a+b}(暗火)`);
-    }
-  }
-  const hasZero = nums.includes(0);
-
-  const itemsHtml = [];
-  nums.forEach((n, idx) => {
-    itemsHtml.push(`<span class="text-white font-mono text-3xl sm:text-5xl font-black tracking-wider px-1">${n}</span>`);
-    if (idx < nums.length - 1) {
-      const ic = innateClashes.find(x => x.i === idx);
-      const ac = acqClashes.find(x => x.i === idx);
-      const topDots = ic ? Array.from({length:Math.min(ic.dot.count,2)}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ic.dot.cls}"></span>`).join('') : '';
-      const botDots = ac ? Array.from({length:Math.min(ac.dot.count,2)}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ac.dot.cls}"></span>`).join('') : '';
-      itemsHtml.push(`<span class="flex flex-col items-center justify-center gap-2 px-0.5"><span class="flex gap-0.5 min-h-[12px]">${topDots}</span><span class="flex gap-0.5 min-h-[12px]">${botDots}</span></span>`);
-    }
-  });
-  document.getElementById('plateVisualBox').innerHTML = `
-    <div class="px-6 py-4 rounded-xl border-4 border-white/80 bg-blue-900 shadow-lg flex items-center justify-center flex-wrap">${itemsHtml.join('')}</div>
-    <div class="text-xs text-slate-300">先天數：[${nums.join(' - ')}] ｜ 後天對沖：[${acq.join(' - ')}]</div>
-  `;
-
-  const fireWarn = (hiddenFires.length >= 2 && hasZero)
-    ? `<div class="p-2.5 rounded-lg bg-red-100 border border-red-300 text-red-900 font-bold">⚠️ 高危「25250生加暗火遇0氧」預警：相鄰生出 ${hiddenFires.join('、')} 且帶 0 氧氣助燃，建議點黃點/土色通關！</div>`
-    : (hiddenFires.length ? `<div class="text-amber-800">• 偵測到生加暗火：${hiddenFires.join('、')}。</div>` : '');
-
-  document.getElementById('plateReportBox').innerHTML = `
-    <div class="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2">
-      <div class="font-bold text-stone-900">先後天雙層掃描結果</div>
-      <div><strong>• 先天相克（點在兩數中間）：</strong>${innateClashes.length ? innateClashes.map(c=>`${c.a}-${c.b}(${c.label}) → 點 ${c.dot.count} 個${c.dot.colorName}`).join('；') : '✅ 無明克！'}</div>
-      <div><strong>• 後天相克（點在兩數下方）：</strong>${acqClashes.length ? acqClashes.map(c=>`${c.a}-${c.b}(${c.label}) → 點 ${c.dot.count} 個${c.dot.colorName}`).join('；') : '✅ 無暗克！'}</div>
-      ${fireWarn}
-    </div>
-    <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1.5">
-      <div class="font-bold text-amber-950">實操化解步驟</div>
-      <div>• <strong>車牌法：</strong>用對應顏色的防水圓貼紙或油漆筆，點在相克數字的「中間（先天）」或「正下方（後天）」。</div>
-      <div>• <strong>手機法：</strong>將手機末碼寫在紙條上，照圖點上通關色點後放在手機殼內側即可。</div>
-    </div>
-  `;
-}
-
-// === 頁籤六：陽宅門主灶・錯位忌物・跨體系 ===
-function analyzeHouse() {
-  const door = parseInt(document.getElementById('doorSel').value, 10) || 2;
-  const master = parseInt(document.getElementById('masterSel').value, 10) || 10;
-  const stove = parseInt(document.getElementById('stoveSel').value, 10) || 8;
-  const floor = parseInt(document.getElementById('floorInput').value, 10) || 4;
-  const floorElMap = { 1:'水', 2:'火', 3:'木', 4:'金', 5:'土' };
-  const floorEl = floorElMap[floor % 5 || 5];
-
-  const key = `${door}-${master}-${stove}`;
-  const exact = HOUSE_DB[key];
-  const rDM = analyzePairRelation(door, master), rMS = analyzePairRelation(master, stove);
-  const warnings = [];
-  if ([11,12,1,10].includes(stove)) warnings.push('⚠️ 廚房灶位落在西北乾位(11/12)、正北坎(1)或正西兌(10)，易壓制男長輩或財運，建議用米黃大地色地墊調和。');
-  if (appState.lastCtx) {
-    const z = appState.lastCtx.innateClean[0];
-    if (LIU_CHONG_SET.has(`${z}-${door}`) || BA_JUE_SET.has(`${z}-${door}`)) warnings.push(`⚠️ 大門方位(${door})與您生肖(${ZODIACS[z-1]}${z})犯沖絕，門口建議擺放通關色地墊或玄關隔擋。`);
+  // 1–100 歲全景表（完整列出 100 歲）
+  const isYangEff = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
+  const centuryRows = [];
+  for (let age = 1; age <= 100; age++) {
+    const yr = birthData.lunarYear + age - 1;
+    const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
+    const tAcq = getAcquiredNum(tIn);
+    const rIn = age >= 40 ? innateClean[2] : innateClean[1];
+    const rAcq = age >= 40 ? acquiredClean[2] : acquiredClean[1];
+    const yRel = analyzePairRelation(tIn, rIn), yaRel = analyzePairRelation(tAcq, rAcq);
+    const chong = LIU_CHONG_SET.has(`${tIn}-${innateClean[0]}`);
+    const jue = BA_JUE_SET.has(`${tIn}-${innateClean[0]}`);
+    const tY = isYangEff(tIn, rIn), rY = isYangEff(rIn, tIn);
+    const career = (yRel.isPositive && yaRel.isPositive) ? '順遂' : (yRel.isClash || yRel.isJue ? '變動' : '穩守');
+    const wealth = (yRel.isPositive && yaRel.isPositive) ? '聚財/穩進' : (!yRel.isPositive && !yaRel.isPositive ? '守財' : '留意支出');
+    const health = chong ? '沖太歲' : (jue ? '絕太歲' : '安平');
+    const love = (yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY) ? '正緣' : (yRel.isPositive && yaRel.isPositive ? '順遂' : '磨合');
+    centuryRows.push(`<tr><td>${age}歲 (${yr})</td><td>${tIn}/${tAcq} ${ZODIACS[tIn-1]}</td><td>${rIn}(${age>=40?'日':'月'})</td><td>${career}</td><td>${wealth}</td><td>${health}</td><td>${love}</td></tr>`);
   }
 
-  document.getElementById('houseReportBox').innerHTML = `
-    <div class="font-serif-tc font-bold text-stone-900 text-base">宅局：${door}（門）— ${master}（主）— ${stove}（灶）｜ ${floor} 樓（納音屬【${floorEl}】）</div>
-    ${exact ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 font-medium text-amber-950">${exact}</div>` : `<div>• 門與主：<strong>${rDM.label}</strong>；主與灶：<strong>${rMS.label}</strong>。${rDM.isPositive && rMS.isPositive ? '三才相生流通，屬於舒適安穩的好格局！' : '局部帶相克張力，可於玄關或客廳善用五行通關色軟裝調和。'}</div>`}
-    ${warnings.map(w => `<div class="text-red-800 font-medium">${w}</div>`).join('')}
+  return `
+    <div style="border-bottom:2px solid #991b1b; padding-bottom:10px; margin-bottom:14px;">
+      <h1 style="font-size:20px; font-weight:900; color:#991b1b; margin:0 0 4px 0;">八字神數全息命理詳細報告</h1>
+      <div style="color:#57534e; font-size:11px;">
+        產出時間：${nowStr} ｜ 性別：${gender === 'male' ? '乾造（男）' : '坤造（女）'} ｜ 推算流年：${targetYear} ${taiseiStem}${taiseiBranch}${taiseiZodiac}年（虛歲 ${nominalAge} 歲）
+      </div>
+    </div>
+
+    <div class="pdf-section">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">一、排盤基準與四柱先後天雙盤</h2>
+      <div><strong>生辰曆法：</strong>${birthData.lunarText}（${birthData.solarStr}）</div>
+      <div><strong>先天命盤：</strong>${innateClean.join(' — ')} ｜ 關係：${r1.label}、${r2.label}、${r3.label} ｜ <strong>陰陽比例：</strong>${effectiveYang}陽${effectiveYin}陰</div>
+      <div><strong>後天命盤（±6）：</strong>${acquiredClean.join(' — ')} ｜ 關係：${ar1.label}、${ar2.label}、${ar3.label}</div>
+      <div><strong>本人當令數：</strong>${rulingInnate}（${rulingInfo.branch}・${rulingInfo.element}・${isPost39 ? '40虛歲後看日柱' : '39歲前看月柱'}） ｜ <strong>元神：</strong>${yuanShenEl}</div>
+      <div><strong>實數：</strong>${realArr.join('、')} ｜ <strong>虛數：</strong>${virtualArr.length ? virtualArr.join('、') : '無'} ｜ <strong>缺行：</strong>${missingElements.length ? missingElements.join('、') : '五行俱全'}</div>
+      <div style="margin-top:6px;">${baJueHtml}</div>
+      <div style="margin-top:6px;">${structureHtml}</div>
+    </div>
+
+    <div class="pdf-section">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">二、五大維度全息精斷（本命 × 大運 × 流年）</h2>
+      <div>${fivePillarsHtml}</div>
+    </div>
+
+    <div class="pdf-section pdf-page-break">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">三、桃花姻緣與《三十二大婚姻》深度精算</h2>
+      <div>${romanceDeepHtml}</div>
+    </div>
+
+    <div class="pdf-section">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">四、事業・財運・健康 原典深度精算</h2>
+      <div>${deepThreeHtml}</div>
+    </div>
+
+    <div class="pdf-section pdf-page-break">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">五、四柱 20 年大運軌跡詳解</h2>
+      <div>${majorLuckHtml}</div>
+    </div>
+
+    <div class="pdf-section pdf-page-break">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">六、${targetYear} ${taiseiStem}${taiseiBranch}${taiseiZodiac}年 流年與十二流月詳解</h2>
+      <div style="margin-bottom:6px;">${annualSummaryHtml}</div>
+      <table class="pdf-table">
+        <thead><tr><th>農曆流月</th><th>流月／交感卦</th><th>實虛與生克</th><th>本月三維大白話具體事件 ＆ 動態微調建議</th></tr></thead>
+        <tbody>${monthlyRowsHtml}</tbody>
+      </table>
+    </div>
+
+    <div class="pdf-section pdf-page-break">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">七、本命 8 大核心卦象《一百六十九卦》詩訣與白話</h2>
+      <table class="pdf-table">
+        <thead><tr><th>宮位</th><th>卦名</th><th>卦性</th><th>原典詩訣與白話詳解</th></tr></thead>
+        <tbody>${hexTableRows}</tbody>
+      </table>
+    </div>
+
+    <div class="pdf-section">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">八、專屬《九字方針》改運方案・三元病理與居家忌物</h2>
+      <div>${remedyPlanHtml}</div>
+      <div style="margin-top:8px;"><strong>【三元左右病理提醒】</strong>${pathologyHtml}</div>
+      <div style="margin-top:8px;">${tabooHtml}</div>
+      <div style="margin-top:8px;">${crossHtml}</div>
+    </div>
+
+    <div class="pdf-section pdf-page-break">
+      <h2 style="font-size:14px; font-weight:700; color:#991b1b; margin:0 0 6px 0;">九、1–100 歲全景推演總表（精要版）</h2>
+      <table class="pdf-table">
+        <thead><tr><th>虛歲(西元)</th><th>太歲(先/後)</th><th>當令</th><th>事業</th><th>財運</th><th>健康</th><th>姻緣</th></tr></thead>
+        <tbody>${centuryRows.join('')}</tbody>
+      </table>
+    </div>
+
+    <div style="text-align:center; color:#78716c; font-size:10px; margin-top:12px;">
+      註：傳統數術推演僅供人生規劃與起居養生參考，健康問題請務必以正規醫療診治為準。
+    </div>
   `;
 }
 
-function renderTabooAndCrossSystem(ctx) {
-  const { birthData, realArr } = ctx;
-  document.getElementById('fengshuiTabooContainer').innerHTML = `
-    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-      <thead>
-        <tr class="bg-stone-800 text-amber-50">
-          <th class="p-2.5 rounded-tl-lg whitespace-nowrap">實數與方位</th>
-          <th class="p-2.5">該方位忌放之對立物</th>
-          <th class="p-2.5 rounded-tr-lg whitespace-nowrap">禁去死地方位</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-stone-200">
-        ${realArr.map(n => {
-          const t = FENGSHUI_TABOO_DB[n], info = BASE_NUMBERS[n];
-          return `<tr><td class="p-2.5 font-bold whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-xs ${info.elClass}">${n}・${t.dir}</span></td><td class="p-2.5 text-stone-700">${t.badObj}</td><td class="p-2.5 text-[#991b1b] font-bold whitespace-nowrap">${t.deadDir}</td></tr>`;
-        }).join('')}
-      </tbody>
-    </table>
-  `;
-
-  const solarDigits = appState.calType === 'solar'
-    ? document.getElementById('solarDateInput').value.replace(/-/g, '')
-    : `${birthData.lunarYear}${String(birthData.monthNum).padStart(2,'0')}${String(birthData.dayNum).padStart(2,'0')}`;
-  const sum = solarDigits.split('').map(Number).reduce((a,b)=>a+b,0);
-  let lp = sum; while (lp > 9) lp = String(lp).split('').map(Number).reduce((a,b)=>a+b,0);
-  const seq = solarDigits.startsWith('1') ? solarDigits.slice(1) : solarDigits;
-  const stars = [];
-  for (let i = 0; i < seq.length - 1; i++) {
-    const p = seq.slice(i, i + 2);
-    stars.push(`<code>${p}</code>：${EIGHT_STARS_MAP[p] || '伏位(蓄勢延續)'}`);
+function openFullPDFReport() {
+  if (!appState.lastCtx) {
+    showToast('請先完成排盤推演後再匯出報告！', true);
+    return;
   }
-  document.getElementById('crossSystemGrid').innerHTML = `
-    <div class="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-1.5">
-      <div class="font-bold text-sky-950">畢達哥拉斯生命靈數（${solarDigits}）</div>
-      <div>主命數：<strong>${lp} 號</strong>（總和 ${sum}），可搭配八字神數觀察先天性格與天賦。</div>
-    </div>
-    <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-1.5">
-      <div class="font-bold text-amber-950">八星數字能量磁場</div>
-      <div class="text-xs leading-relaxed">${stars.join(' ｜ ')}</div>
-    </div>
-  `;
+  const reportHtml = buildFullReportHTML(appState.lastCtx);
+  document.getElementById('pdfPreviewContent').innerHTML = reportHtml;
+  document.getElementById('pdfPrintArea').innerHTML = reportHtml;
+  document.getElementById('pdfReportModal').classList.remove('hidden');
+}
+
+function downloadStandaloneReportHTML() {
+  if (!appState.lastCtx) return;
+  const c = appState.lastCtx;
+  const bodyHtml = buildFullReportHTML(c);
+  const fullDoc = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>八字神數詳細報告_${c.targetYear}</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;background:#fff;color:#1e293b;max-width:960px;margin:0 auto;padding:24px;line-height:1.6;font-size:13px;}.pdf-section{border:1px solid #d6d3d1;border-radius:10px;padding:14px;margin-bottom:16px;}.pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}.pdf-table th,.pdf-table td{border:1px solid #d6d3d1;padding:6px 8px;text-align:left;vertical-align:top;}.pdf-table th{background:#292524;color:#fef3c7;}@media print{.pdf-page-break{page-break-before:always;}}</style></head><body>${bodyHtml}</body></html>`;
+  const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `八字神數詳細報告_${c.birthData.lunarYear}_${c.targetYear}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('已下載離線報告檔（.html），用瀏覽器開啟後按 Ctrl+P 即可另存為 PDF！');
 }
 
 // === 伍、啟動與事件綁定 ===
@@ -2035,6 +2077,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.execCommand('copy'); document.body.removeChild(ta);
     showToast('已複製白話總結到剪貼簿！');
   });
+
+  document.getElementById('btnExportPDF').addEventListener('click', openFullPDFReport);
+  document.getElementById('btnClosePdfModal').addEventListener('click', () => {
+    document.getElementById('pdfReportModal').classList.add('hidden');
+  });
+  document.getElementById('btnPrintPdfModal').addEventListener('click', () => {
+    window.print();
+  });
+  document.getElementById('btnDownloadHtmlReport').addEventListener('click', downloadStandaloneReportHTML);
 
   document.getElementById('btnCalculate').addEventListener('click', runCalculation);
   document.getElementById('targetYearInput').addEventListener('change', runCalculation);
