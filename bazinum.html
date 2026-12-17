@@ -1386,7 +1386,7 @@ function renderBabyCalc() {
 
 // === 頁籤三：大運・七年總覽・去重複十二流月・0.8食補・九字方針 ===
 function renderLuckCycles(ctx) {
-  const { birthData, innateClean, acquiredClean, realSet, isPost39, rulingInnate, rulingAcquired, rulingInfo, yuanShenEl, targetYear, nominalAge, taiseiInnate, taiseiAcquired, taiseiStem, taiseiBranch, taiseiZodiac, taiseiInfo } = ctx;
+  const { gender, birthData, innateClean, acquiredClean, realSet, isPost39, rulingInnate, rulingAcquired, rulingInfo, yuanShenEl, targetYear, nominalAge, taiseiInnate, taiseiAcquired, taiseiStem, taiseiBranch, taiseiZodiac, taiseiInfo, effectiveYin, effectiveYang } = ctx;
   document.getElementById('currentAgeBadge').textContent = `${targetYear}年・虛歲 ${nominalAge} 歲（${isPost39 ? '日柱當令期' : '月柱當令期'}）`;
 
   const y0 = birthData.lunarYear;
@@ -1407,21 +1407,36 @@ function renderLuckCycles(ctx) {
     const hasJueOrClash = c.rel.isJue || c.rel.isClash || vRel.isJue || vRel.isClash;
     const isTreasury = c.inNum === 8 || c.inNum === 9;
     const isFire = c.inNum === 6 || c.inNum === 7;
-    const isRomancePair = GOOD_MARRIAGE_SET.has(`${innateClean[idx]}-${innateClean[idx === 3 ? 2 : idx + 1]}`) || [2, 5, 6, 10].includes(c.inNum);
+    const neighborIdx = idx === 3 ? 2 : idx + 1;
+    const pairKey = `${innateClean[idx]}-${innateClean[neighborIdx]}`;
+    const hasYinYangSheng = (nA, nB) => {
+      const r = analyzePairRelation(nA, nB);
+      return r.isPositive && BASE_NUMBERS[nA].isYang !== BASE_NUMBERS[nB].isYang;
+    };
+    const isPureMaleYin = gender === 'male' && effectiveYin >= 3;
+    const isPureFemaleYang = gender === 'female' && effectiveYang >= 3;
+    const hasFengLiu = ['2-5','5-2','2-6','6-2','8-11','11-8','8-12','12-8'].includes(pairKey);
+    const hasVerticalClash = vRel.isClash || vRel.isJue;
+    const hasHorizontalBad = !c.rel.isPositive || c.rel.isClash || c.rel.isJue;
 
     // 1. 事業評級與詳解
-    let cStars = '★★★☆☆ 平穩', cCls = 'bg-stone-100 text-stone-700 border-stone-300', cText = '';
-    if (c.rel.isPositive && vRel.isPositive) {
-      cStars = '★★★★★ 大旺'; cCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
-      cText = `${isPos ? '四正掌權' : '八斜靈活'}且表裡皆順，適合擴大格局、升遷或建立個人品牌（利：${info.career}）。`;
-    } else if (c.rel.isPositive || vRel.isPositive) {
-      cStars = '★★★★☆ 穩進'; cCls = 'bg-sky-100 text-sky-800 border-sky-300';
-      cText = idx === 0 ? '早年打基礎期，循序累積學識與好習慣，易得師長照顧。'
-        : idx === 1 ? '努力容易被看見，但後天帶磨合，宜先專精一門技術再放大。'
-        : `${info.element}行主運，憑實戰經驗整合資源，穩步向上。`;
+    let cStars = '★★★☆☆ 穩進', cCls = 'bg-sky-50 text-sky-800 border-sky-200', cText = '';
+    if (idx === 0) {
+      cStars = c.rel.isPositive ? '★★★☆☆ 穩進' : '★★☆☆☆ 磨練';
+      cCls = c.rel.isPositive ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-amber-50 text-amber-800 border-amber-200';
+      cText = c.rel.isPositive ? '早年打基礎期，循序累積學識與好習慣，易得師長照顧。' : '早年獨立性強，適合從實作與抗壓中鍛鍊本事。';
+    } else if (isPos && c.rel.isPositive && !hasVerticalClash) {
+      cStars = '★★★★★ 掌權'; cCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      cText = '坐四正正印且先後天順生，易進核心管理層或獲大機構賞識提攜。';
+    } else if (c.rel.isPositive && !hasVerticalClash) {
+      cStars = '★★★★☆ 順遂'; cCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      cText = '努力容易被看見，適合深耕專業、累積口碑與團隊資源。';
+    } else if (c.rel.isPositive) {
+      cStars = '★★★☆☆ 穩進'; cCls = 'bg-sky-50 text-sky-800 border-sky-200';
+      cText = isTreasury ? '土行主運，憑實戰經驗整合資源，穩步向上。' : '努力容易被看見，但後天帶磨合，宜先專精一門技術再放大。';
     } else {
-      cStars = '★★☆☆☆ 磨礪'; cCls = 'bg-amber-100 text-amber-800 border-amber-300';
-      cText = `遇「${c.rel.label}」阻力，職場宜低調穩守、避免衝動轉行或與上級硬碰。`;
+      cStars = '★★☆☆☆ 突圍'; cCls = 'bg-amber-100 text-amber-900 border-amber-300';
+      cText = '外在競爭與制度壓力較大，忌硬碰硬，憑硬核實力穩紮穩打。';
     }
 
     // 2. 財運評級與詳解
@@ -1453,18 +1468,36 @@ function renderLuckCycles(ctx) {
       hText = `留意「${info.health}」與作息平衡，適度運動排汗最助穩定能量。`;
     }
 
-    // 4. 桃花/人際評級與詳解
+    // 4. 桃花/人際評級與詳解（區分「外緣」與「命主本人主觀感受」）
     let lStars = '★★★☆☆ 平實', lCls = 'bg-stone-100 text-stone-700 border-stone-300', lText = '';
-    if (isRomancePair && c.rel.isPositive) {
-      lStars = '★★★★★ 旺緣'; lCls = 'bg-rose-100 text-rose-800 border-rose-300';
-      lText = idx === 0 ? '人緣佳、受長輩與同儕喜愛，青春期社交活躍。'
-        : `異性緣與貴人桃花同步走強，${idx === 1 ? '是遇見正緣與磨合成家的關鍵期。' : '家庭互動溫暖、人脈助益大。'}`;
+    if (isPureMaleYin && idx <= 1) {
+      lStars = '★★☆☆☆ 成敗反覆／宜晚婚'; lCls = 'bg-amber-100 text-amber-900 border-amber-300';
+      lText = idx === 0
+        ? '男命先天陰多，外緣不算差但性格偏慢熱內斂、有話易藏心裡；早年感情多屬暗戀或試探，主觀上較難有輕鬆開花感。'
+        : '外在雖不缺接觸機會，但缺乏「陰陽相生」點火且後天暗沖，前段感情容易「成成敗敗」；主觀上常覺得推進卡關、消耗大，適合晚婚或放慢節奏。';
+    } else if (isPureMaleYin && idx === 2) {
+      lStars = c.rel.isPositive ? '★★★☆☆ 漸入佳境／重務實' : '★★☆☆☆ 磨合拉鋸';
+      lCls = c.rel.isPositive ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-100 text-amber-900 border-amber-300';
+      lText = c.rel.isPositive
+        ? '40 歲後交棒日柱夫妻宮，不再像年輕時容易空轉消耗；重心轉向務實相處與家庭經營，遇陽性開朗或流年引動即可漸入佳境。'
+        : '雖已進入夫妻宮大運，但鄰柱帶張力，相處切忌悶在心裡冷戰，有話溫和直說最能守住關係。';
+    } else if (isPureFemaleYang && idx <= 1) {
+      lStars = '★★☆☆☆ 強勢磨合／宜晚婚'; lCls = 'bg-amber-100 text-amber-900 border-amber-300';
+      lText = '女命先天陽剛獨立，標準高、不將就，前期感情主觀上較難遇到能真正配合自己的對象，晚婚更穩。';
+    } else if (hasHorizontalBad) {
+      lStars = '★★☆☆☆ 磨合卡關'; lCls = 'bg-stone-100 text-stone-600 border-stone-300';
+      lText = `鄰柱帶「${c.rel.label}」，主觀上容易因觀念不同或現實忙碌而卡關，多留彼此空間即解。`;
+    } else if ((GOOD_MARRIAGE_SET.has(pairKey) || hasYinYangSheng(innateClean[idx], innateClean[neighborIdx])) && !hasVerticalClash) {
+      lStars = '★★★★☆ 穩健定緣'; lCls = 'bg-rose-100 text-rose-800 border-rose-300';
+      lText = '具備陰陽相生互補條件，感情推進相對順暢，容易遇見願意雙向奔赴的合拍對象。';
+    } else if (hasFengLiu && hasVerticalClash) {
+      lStars = '★★★☆☆ 外緣旺／內心卡關'; lCls = 'bg-amber-50 text-amber-900 border-amber-200';
+      lText = '外在異性緣與桃花數組不缺，但後天縱向暗沖導致本人主觀感受易有拉鋸與不踏實感。';
     } else if (c.rel.isPositive) {
-      lStars = '★★★★☆ 和順'; lCls = 'bg-rose-50 text-rose-700 border-rose-200';
-      lText = `感情底子穩定、重信任與互相扶持，細水長流型。`;
-    } else {
-      lStars = '★★☆☆☆ 磨合'; lCls = 'bg-stone-100 text-stone-600 border-stone-300';
-      lText = `相處易因忙碌或觀念不同有小摩擦，多傾聽、多留彼此空間即解。`;
+      lStars = '★★★☆☆ 平實細水長流'; lCls = 'bg-rose-50 text-rose-700 border-rose-200';
+      lText = idx === 3
+        ? '晚年感情偏向安穩陪伴，懂得互相包容即能細水長流。'
+        : '無明顯硬傷但熱度偏溫和，重信任與實際相處，適合由熟人圈慢慢培養。';
     }
 
     return `
