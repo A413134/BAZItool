@@ -6,6 +6,8 @@
   <title>鐵板神數（邵子神數）· 互動批命與考刻系統</title>
   <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 lunar-javascript 精確農曆與節氣引擎（離線時自動降級） -->
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
   <!-- 載入 Google Fonts: Noto Serif TC 與 Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -75,7 +77,6 @@
       font-weight: 700;
       font-size: 0.875rem;
     }
-    /* 列印樣式優化 */
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; font-size: 11pt; }
@@ -89,7 +90,6 @@
       body.print-full-report.has-liunian #liunianTableWrapper { display: block !important; overflow: visible !important; }
       body.print-full-report tr { break-inside: avoid; page-break-inside: avoid; }
     }
-    /* 細緻捲軸 */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #efeae0; }
     ::-webkit-scrollbar-thumb { background: #c5bba7; border-radius: 4px; }
@@ -111,19 +111,18 @@
         </div>
         <p id="dbStatusText" class="text-xs sm:text-sm text-[#e0d8c8] mt-1.5 flex items-center gap-1.5">
           <span class="inline-block w-2 h-2 rounded-full bg-[#b7950b]"></span>
-          目前為內建示範庫（含書版命例條文），匯入本機 tiaowen.json 可解鎖完整 12,000 條原文
+          目前為內建示範庫（含書版命例條文），匯入本機 tiaowen_high_integrity_v3_5_2.json 可解鎖完整 12,000 條原文
         </p>
+        <p id="calendarEngineStatus" class="text-[11px] text-[#c8bfae] mt-0.5 pl-3.5">曆法引擎檢測中…</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <!-- 上傳 tiaowen.json -->
         <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2c4e6b] hover:bg-[#365f82] border border-[#b7950b]/50 text-xs sm:text-sm font-medium transition">
           <svg class="w-4 h-4 text-[#f1c40f]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>匯入 tiaowen.json</span>
+          <span>匯入條文庫 JSON</span>
           <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" onchange="handleJsonUpload(event)" />
         </label>
 
-        <!-- 條文號反查快捷框 -->
         <div class="flex items-center bg-[#f6f3ec] rounded-lg overflow-hidden border border-[#b7950b]/50">
           <input type="number" id="quickLookupInput" min="1001" max="13000" placeholder="條文號 1001-13000"
             class="w-40 px-3 py-1.5 text-sm text-[#222] bg-transparent focus:outline-none"
@@ -137,16 +136,15 @@
   </header>
 
   <!-- 條文反查彈窗 -->
-  <div id="lookupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 no-print">
+  <div id="lookupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 no-print" onclick="if(event.target===this) closeLookupModal()">
     <div class="paper-card rounded-xl max-w-lg w-full p-6 relative">
       <button type="button" onclick="closeLookupModal()" class="absolute top-3 right-3 text-gray-500 hover:text-black text-xl leading-none px-2">&times;</button>
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <span class="px-2.5 py-0.5 rounded bg-[#a93226] text-white text-xs font-bold" id="lookupModalNo">條文 ----</span>
         <span class="text-xs text-[#665f55]" id="lookupModalSource">來源</span>
-        <span id="lookupModalBadges" class="flex flex-wrap gap-1"></span>
       </div>
+      <div id="lookupModalMeta" class="flex flex-wrap gap-1.5 mb-3 text-[11px]"></div>
       <p id="lookupModalText" class="font-serif-tc text-lg leading-relaxed text-[#222] bg-[#f6f3ec] p-4 rounded-lg border border-[#e0d8c8]"></p>
-      <div id="lookupModalMeta" class="hidden mt-3 text-xs text-[#5c554b] bg-[#faf8f4] p-3 rounded-lg border border-[#e0d8c8] space-y-1"></div>
       <div class="mt-4 text-right">
         <button type="button" onclick="closeLookupModal()" class="btn-outline px-4 py-1.5 rounded-lg text-sm font-medium">關閉</button>
       </div>
@@ -187,7 +185,7 @@
             <span class="w-1.5 h-5 bg-[#a93226] rounded-full inline-block"></span>
             生辰八字與推算流年設定
           </h2>
-          <p class="text-xs sm:text-sm text-[#665f55] mt-1">支援公農曆出生時間自動排盤，亦可切換「干支輸入／反推時間」直接選填四柱。</p>
+          <p class="text-xs sm:text-sm text-[#665f55] mt-1">支援真太陽時校正、早晚子切換、公農曆精確互換，亦可切換「干支輸入／反推時間」直接選填四柱。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="loadPreset('book')" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium">
@@ -209,7 +207,7 @@
         </button>
       </div>
 
-      <!-- 模式 A：生辰年月日時排盤列（仿參考圖排版） -->
+      <!-- 模式 A：生辰年月日時排盤列 -->
       <div id="birthInputPanel" class="bg-[#faf8f4] border border-[#e0d8c8] rounded-xl p-4 sm:p-5 mb-5">
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3.5 items-end">
           <!-- 命造性別 -->
@@ -230,16 +228,20 @@
             </div>
           </div>
 
-          <!-- 出生日期（公曆 / 農曆） -->
+          <!-- 出生日期 -->
           <div class="xl:col-span-3">
             <label id="birthDateLabel" for="solarDateInput" class="text-xs font-bold text-[#665f55] block mb-1.5">公曆出生日期</label>
             <input type="date" id="solarDateInput" value="1989-08-09" onchange="syncFromBirthInputs()"
               class="w-full px-3 py-2 rounded-xl border border-[#d6ccb8] bg-white text-sm font-medium text-[#222] focus:outline-none focus:border-[#1f3a52]" />
-            <div id="lunarDateInputs" class="hidden grid-cols-3 gap-1.5">
+            <div id="lunarDateInputs" class="hidden grid-cols-4 gap-1">
               <input type="number" id="lunarInYear" value="1989" min="1850" max="2050" onchange="syncFromBirthInputs()" placeholder="年"
-                class="w-full px-2 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-bold text-center focus:outline-none focus:border-[#1f3a52]" />
-              <select id="lunarInMonth" onchange="syncFromBirthInputs()" class="w-full px-1 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-medium text-center"></select>
-              <select id="lunarInDay" onchange="syncFromBirthInputs()" class="w-full px-1 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-medium text-center"></select>
+                class="w-full px-1 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-bold text-center focus:outline-none focus:border-[#1f3a52]" />
+              <select id="lunarInMonth" onchange="syncFromBirthInputs()" class="w-full px-0.5 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-medium text-center"></select>
+              <select id="lunarInDay" onchange="syncFromBirthInputs()" class="w-full px-0.5 py-2 rounded-xl border border-[#d6ccb8] bg-white text-xs font-medium text-center"></select>
+              <select id="lunarInLeap" onchange="syncFromBirthInputs()" class="w-full px-0.5 py-2 rounded-xl border border-[#d6ccb8] bg-white text-[11px] font-medium text-center">
+                <option value="0">平</option>
+                <option value="1">閏</option>
+              </select>
             </div>
           </div>
 
@@ -263,13 +265,53 @@
           </div>
         </div>
 
+        <!-- 真太陽時、夏令時與早晚子時設定列 -->
+        <div class="mt-3.5 pt-3 border-t border-dashed border-[#e0d8c8] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end text-xs">
+          <div class="lg:col-span-3">
+            <label for="cityPreset" class="font-bold text-[#665f55] block mb-1">出生地／經度（真太陽時）</label>
+            <select id="cityPreset" onchange="applyCityPreset()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-xs font-medium text-[#222] focus:outline-none focus:border-[#1f3a52]"></select>
+          </div>
+          <div class="lg:col-span-2">
+            <label for="birthLon" class="font-bold text-[#665f55] block mb-1">東經 (°E，西經為負)</label>
+            <input type="number" id="birthLon" value="121.5" step="0.1" min="-180" max="180" onchange="onCustomGeoChange()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-xs font-bold text-center text-[#222] focus:outline-none focus:border-[#1f3a52]" />
+          </div>
+          <div class="lg:col-span-2">
+            <label for="birthTz" class="font-bold text-[#665f55] block mb-1">時區 (UTC)</label>
+            <input type="number" id="birthTz" value="8" step="0.5" min="-12" max="14" onchange="onCustomGeoChange()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-xs font-bold text-center text-[#222] focus:outline-none focus:border-[#1f3a52]" />
+          </div>
+          <div class="lg:col-span-3">
+            <label for="ziHourMode" class="font-bold text-[#665f55] block mb-1">晚子時口徑（23:00–24:00）</label>
+            <select id="ziHourMode" onchange="syncFromBirthInputs()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-xs font-medium text-[#222] focus:outline-none focus:border-[#1f3a52]">
+              <option value="2" selected>夜子不換日（setSect 2 · 子正換日）</option>
+              <option value="1">夜子換次日（setSect 1 · 子初換日）</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pb-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#1f3a52] font-bold">
+              <input type="checkbox" id="useTrueSolarTime" checked onchange="syncFromBirthInputs()" class="accent-[#a93226]" />
+              <span>真太陽時</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#665f55] font-medium">
+              <input type="checkbox" id="useDst" onchange="syncFromBirthInputs()" class="accent-[#1f3a52]" />
+              <span>夏令時(-1h)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 中國大陸歷史夏令時自動提醒列 -->
+        <div id="dstHintBanner" class="hidden"></div>
+
         <!-- 排盤基準與推算流年摘要列 -->
         <div class="mt-4 pt-3 border-t border-[#e0d8c8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div class="text-[#5c554b]">
             <strong class="text-[#1f3a52]">排盤基準：</strong>
             <span id="birthSummaryText">計算中...</span>
           </div>
-          <div class="text-[#a93226] font-medium">
+          <div class="text-[#a93226] font-medium shrink-0">
             <strong>推算流年：</strong>
             <span id="targetYearSummaryText">2026 丙午馬年</span>
           </div>
@@ -278,7 +320,6 @@
 
       <!-- 模式 B：四柱干支輸入與反推時間 -->
       <div id="ganzhiInputPanel" class="hidden">
-        <!-- 四柱下拉選單 -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div class="bg-[#f6f3ec] rounded-xl p-4 border border-[#e0d8c8]">
             <div class="text-xs font-bold text-[#a93226] mb-2 text-center tracking-widest">年柱（元）</div>
@@ -310,14 +351,13 @@
           </div>
         </div>
 
-        <!-- 反推時間結果提示卡 -->
         <div class="bg-[#faf8f4] border border-[#d6ccb8] rounded-xl p-3.5 mb-4 text-xs sm:text-sm text-[#333] space-y-1.5">
           <div class="font-bold text-[#1f3a52]">🔎 干支反推時間參考：</div>
           <div id="reverseTimeHintText" class="leading-relaxed text-[#5c554b]"></div>
         </div>
 
         <!-- 性別與出生公曆年 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
           <div class="bg-[#f6f3ec] rounded-xl p-3.5 border border-[#e0d8c8] flex items-center justify-between">
             <span class="text-sm font-bold text-[#1f3a52]">性別</span>
             <div class="flex gap-2">
@@ -338,6 +378,20 @@
               class="w-28 px-3 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-center font-bold text-[#222] focus:outline-none focus:border-[#1f3a52]" />
           </div>
 
+          <div class="bg-[#f6f3ec] rounded-xl p-3.5 border border-[#e0d8c8] flex flex-col justify-center gap-1">
+            <label for="ganzhiHalfHour" class="text-xs font-bold text-[#1f3a52]">元堂子午半時／純卦節氣（手填干支用）</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="ganzhiHalfHour" class="px-2 py-1 rounded-lg border border-[#d6ccb8] bg-white text-xs text-[#222]">
+                <option value="default" selected>早子 / 午後</option>
+                <option value="alt">夜子 / 晝午</option>
+              </select>
+              <select id="ganzhiSolstice" class="px-2 py-1 rounded-lg border border-[#d6ccb8] bg-white text-xs text-[#222]">
+                <option value="winter_to_summer">冬至–夏至</option>
+                <option value="summer_to_winter" selected>夏至–冬至</option>
+              </select>
+            </div>
+          </div>
+
           <div class="flex items-center">
             <button type="button" onclick="startCalculation()" class="btn-primary w-full py-3 rounded-xl font-bold text-base tracking-wider shadow-sm">
               開始起數並進入考刻 →
@@ -346,11 +400,9 @@
         </div>
       </div>
 
-      <!-- 即時太玄配數預覽 -->
       <div class="text-xs text-[#665f55] bg-[#faf8f4] border border-dashed border-[#d6ccb8] rounded-lg p-3 leading-relaxed">
-        <strong class="text-[#1f3a52]">太玄配數口訣：</strong>
-        甲己子午九，乙庚丑未八，丙辛寅申七，丁壬卯酉六，戊癸辰戌五，巳亥四數屬。
-        本系統於前端確定性演算法中完整計算天地數、先天本命卦、五式推演與皇極值卦。
+        <strong class="text-[#1f3a52]">古法說明：</strong>
+        太玄配數（《太玄經》）、正統《河洛理數》（干支數＋洛書數＋三元寄宮＋元堂爻變上下對易翻後天卦）、日柱配卦（正訣）與真太陽時排盤皆依公開典籍實作；條文號對映索引屬前端模擬示範，匯入 <code class="bg-white/80 px-1 rounded">tiaowen_high_integrity_v3_5_2.json</code> 後即啟用真實語義匹配與過濾。
       </div>
     </section>
 
@@ -359,7 +411,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e0d8c8] pb-4 mb-5">
         <div>
           <h2 class="font-serif-tc text-xl font-bold text-[#1f3a52]">步驟二：互動式兩輪考刻定分精靈</h2>
-          <p class="text-xs sm:text-sm text-[#665f55] mt-1">透過六親硬錨點與語義軟錨點，對照 <span class="font-bold text-[#a93226]">1327×2(k-1)</span> 八刻供數表進行鎖刻／並列判定。</p>
+          <p class="text-xs sm:text-sm text-[#665f55] mt-1">透過六親硬錨點與語義軟錨點，對照 <span class="font-bold text-[#a93226]">1327×2(k-1)</span> 八刻供數表進行實測比對、鎖刻與並列判定。</p>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="switchKaokeTab(1)" id="tabRound1" class="px-4 py-1.5 rounded-lg text-sm font-bold bg-[#1f3a52] text-white transition">第一輪・硬錨點</button>
@@ -369,7 +421,6 @@
 
       <!-- 第一輪：硬錨點（六親） -->
       <div id="kaokeRound1" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <!-- 父母 -->
         <div class="bg-[#f6f3ec] rounded-xl p-4 border border-[#e0d8c8] space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif-tc font-bold text-[#1f3a52]">一、父母狀況</h3>
@@ -395,7 +446,6 @@
           </div>
         </div>
 
-        <!-- 兄弟 -->
         <div class="bg-[#f6f3ec] rounded-xl p-4 border border-[#e0d8c8] space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif-tc font-bold text-[#1f3a52]">二、兄弟姊妹</h3>
@@ -412,10 +462,9 @@
             <option value="5">5 人</option>
             <option value="6">6 人及以上</option>
           </select>
-          <p class="text-xs text-[#665f55]">同輩人數（不含本人）將用於對照兄弟排行條文與刻分供數。</p>
+          <p class="text-xs text-[#665f55]">同輩人數（不含本人）將比對兄弟排行條文（含「兩／弟兄／同胞」寫法；註：傳世古文「兄弟二人」多包含本人，比對時請自行斟酌 ±1）。</p>
         </div>
 
-        <!-- 婚姻 -->
         <div class="bg-[#f6f3ec] rounded-xl p-4 border border-[#e0d8c8] space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif-tc font-bold text-[#1f3a52]">三、婚姻配偶</h3>
@@ -435,7 +484,6 @@
           </div>
         </div>
 
-        <!-- 子女 -->
         <div class="bg-[#f6f3ec] rounded-xl p-4 border border-[#e0d8c8] space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif-tc font-bold text-[#1f3a52]">四、子女後嗣</h3>
@@ -452,7 +500,7 @@
             <option value="2女">有・2 女</option>
             <option value="3人以上">有・3 人以上</option>
           </select>
-          <p class="text-xs text-[#665f55]">用於鎖定子息刻分並與十四表百歲流年交叉核對衝突。</p>
+          <p class="text-xs text-[#665f55]">已啟用細粒度比對（區分無／1子／1女／1子1女／2子／2女／3人以上）並與流年衝突交叉核對。</p>
         </div>
       </div>
 
@@ -504,25 +552,23 @@
           <div class="text-sm font-bold text-[#1f3a52]">
             考刻狀態機：<span id="kaokeBaseDisplay" class="text-[#a93226]">起數基數 ----</span>
           </div>
-          <div class="flex items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
             <span id="kaokeLockBadge" class="px-2.5 py-1 rounded-full bg-[#b7950b]/20 text-[#7d6608] font-bold">評估中</span>
             <span id="kaokeFenBadge" class="px-2.5 py-1 rounded-full bg-[#1f3a52]/10 text-[#1f3a52] font-bold">分：待定</span>
           </div>
         </div>
-        <!-- 進度條 -->
         <div class="w-full bg-[#e0d8c8] h-2 rounded-full overflow-hidden mb-4">
           <div id="kaokeProgressBar" class="bg-[#a93226] h-full transition-all duration-300" style="width: 50%"></div>
         </div>
-        <!-- 八刻供數表 -->
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-center border-collapse">
             <thead>
               <tr class="bg-[#efeae0] text-[#1f3a52]">
-                <th class="p-2 border border-[#e0d8c8]">刻次 (k)</th>
-                <th class="p-2 border border-[#e0d8c8]">公式 1327×2(k-1)</th>
-                <th class="p-2 border border-[#e0d8c8]">供數條文號</th>
-                <th class="p-2 border border-[#e0d8c8]">匹配分數／依據</th>
-                <th class="p-2 border border-[#e0d8c8]">匹配狀態</th>
+                <th class="p-2 border border-[#e0d8c8] whitespace-nowrap">刻次 (k)</th>
+                <th class="p-2 border border-[#e0d8c8] whitespace-nowrap">公式 1327×2(k-1)</th>
+                <th class="p-2 border border-[#e0d8c8] whitespace-nowrap">供數條文號 (%12000)</th>
+                <th class="p-2 border border-[#e0d8c8] whitespace-nowrap">實測分數</th>
+                <th class="p-2 border border-[#e0d8c8]">匹配狀態與命中依據（可點擊條號反查）</th>
               </tr>
             </thead>
             <tbody id="eightKeTableBody"></tbody>
@@ -540,8 +586,6 @@
 
     <!-- ==================== 步驟三：鐵板神數完整命書 ==================== -->
     <section id="step3Section" class="space-y-6 hidden">
-
-      <!-- 操作列 -->
       <div class="flex flex-wrap items-center justify-between gap-3 no-print">
         <button type="button" onclick="goToStep(2)" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">← 返回調整考刻</button>
         <div class="flex flex-wrap gap-2">
@@ -577,15 +621,15 @@
             <div id="reportTaixuanKey" class="font-serif-tc text-lg font-bold text-[#1f3a52] mt-1 tracking-widest">--------</div>
           </div>
           <div class="bg-[#f6f3ec] rounded-xl p-3 border border-[#e0d8c8]">
-            <div class="text-xs text-[#665f55]">天地數（奇偶和）</div>
+            <div class="text-xs text-[#665f55]">天地數（河洛奇偶和）</div>
             <div id="reportTiandi" class="font-serif-tc text-lg font-bold text-[#a93226] mt-1">天 -- / 地 --</div>
           </div>
           <div class="bg-[#f6f3ec] rounded-xl p-3 border border-[#e0d8c8]">
-            <div class="text-xs text-[#665f55]">先天本命卦</div>
+            <div class="text-xs text-[#665f55]">河洛先天卦（三元寄宮）</div>
             <div id="reportXiantianGua" class="font-serif-tc text-lg font-bold text-[#1f3a52] mt-1">--</div>
           </div>
           <div class="bg-[#f6f3ec] rounded-xl p-3 border border-[#e0d8c8]">
-            <div class="text-xs text-[#665f55]">後天轉換卦</div>
+            <div class="text-xs text-[#665f55]">河洛後天卦（元堂翻卦）</div>
             <div id="reportHoutianGua" class="font-serif-tc text-lg font-bold text-[#b7950b] mt-1">--</div>
           </div>
         </div>
@@ -604,7 +648,7 @@
       <div>
         <h3 class="font-serif-tc text-lg font-bold text-[#1f3a52] mb-3 flex items-center gap-2">
           <span class="w-1.5 h-5 bg-[#a93226] rounded-full inline-block"></span>
-          八大分類命書條文
+          八大分類命書條文（已依類別、性別與品質分過濾）
         </h3>
         <div id="eightCategoriesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
@@ -623,20 +667,19 @@
         </h3>
         <div id="huangjiSummary" class="text-xs sm:text-sm text-[#665f55] bg-[#f6f3ec] p-3 rounded-lg border border-[#e0d8c8] mb-4"></div>
 
-        <h4 class="text-sm font-bold text-[#1f3a52] mb-2">十二段值運卦（陽爻管 9 年，陰爻管 6 年）</h4>
+        <h4 class="text-sm font-bold text-[#1f3a52] mb-2">十二段值運卦（前 6 段先天・後 6 段後天；陽爻管 9 年，陰爻管 6 年）</h4>
         <div id="zhiyunGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-6"></div>
 
-        <h4 class="text-sm font-bold text-[#1f3a52] mb-2">未來十年值年卦（2026–2035）</h4>
+        <h4 id="zhinianTitle" class="text-sm font-bold text-[#1f3a52] mb-2">未來十年值年卦</h4>
         <div id="zhinianGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
       </div>
 
       <!-- 6. 能力邊界自陳與免責聲明 -->
       <div class="bg-[#efeae0] border border-[#d6ccb8] rounded-xl p-4 text-xs text-[#5c554b] leading-relaxed">
         <strong class="text-[#1f3a52]">能力邊界與免責聲明：</strong>
-        本系統旨在以確定性程式演算法重現傳統「鐵板神數（邵子神數）」之太玄配數、河洛化卦、皇極值卦與考刻定分架構，供易學與文化研究交流之用。未匯入完整 12,000 條 <code class="bg-white/70 px-1 rounded">tiaowen.json</code> 前，條文區顯示內建示範文言斷語；若匯入本機條文庫，則即時檢索原文。命理推演屬傳統文化範疇，僅供參考，請勿作為醫療、投資或重大人生決策之唯一依據。
+        本系統之太玄配數、正統《河洛理數》（干支數、三元寄宮、元堂爻變上下對易翻後天卦）、日柱配卦正訣與真太陽時排盤皆依公開典籍實作；條文號對映則為確定性模擬索引，供易學與文化研究交流之用。匯入本機 <code class="bg-white/70 px-1 rounded">tiaowen_high_integrity_v3_5_2.json</code> 後即啟用真實分類／性別／年齡篩選與語義考刻比對。命理推演屬傳統文化範疇，僅供參考，請勿作為醫療、投資或重大人生決策之唯一依據。
       </div>
 
-      <!-- 進入步驟四醒目按鈕 -->
       <div class="text-center pt-2 no-print">
         <button type="button" onclick="goToStep(4)" class="btn-indigo px-8 py-3.5 rounded-xl text-base font-bold shadow-md hover:shadow-lg transition">
           是否輸出 1–100 歲完整流年？（十四表跨傳承參考） →
@@ -649,12 +692,11 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e0d8c8] pb-4 mb-5">
         <div>
           <h2 class="font-serif-tc text-xl font-bold text-[#1f3a52]">步驟四：1–100 歲十四表流年（跨傳承參考）</h2>
-          <p class="text-xs sm:text-sm text-[#665f55] mt-1">請補填農曆出生月日以建立先天/後天命數起數鏈，缺省求測時柱將自動回退出生時柱並標記「近似」。</p>
+          <p class="text-xs sm:text-sm text-[#665f55] mt-1">嚴格依 <code class="bg-[#f6f3ec] px-1 rounded">c=0</code>、性別 <code class="bg-[#f6f3ec] px-1 rounded">g</code> 與 <code class="bg-[#f6f3ec] px-1 rounded">age_range</code> 篩選，直接信任 <code class="bg-[#f6f3ec] px-1 rounded">entities.events</code> 進行零誤報衝突偵測。</p>
         </div>
         <button type="button" onclick="goToStep(3)" class="btn-outline px-4 py-1.5 rounded-lg text-sm font-medium no-print">← 返回完整命書</button>
       </div>
 
-      <!-- 步驟四快捷匯出列 -->
       <div class="flex flex-wrap justify-end gap-2 mb-4 no-print">
         <button type="button" onclick="exportMarkdownReport()" class="btn-outline px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold border-[#1f3a52] text-[#1f3a52] hover:bg-[#1f3a52] hover:text-white transition">
           ⬇ 匯出含百歲流年 MD
@@ -664,7 +706,6 @@
         </button>
       </div>
 
-      <!-- 農曆月日與求測時柱表單 -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#f6f3ec] p-4 rounded-xl border border-[#e0d8c8] mb-5">
         <div>
           <label class="text-xs font-bold text-[#1f3a52] block mb-1">農曆出生月</label>
@@ -694,10 +735,8 @@
         </div>
       </div>
 
-      <!-- 起數鏈摘要 -->
       <div id="liunianChainSummary" class="hidden bg-[#faf8f4] border border-[#e0d8c8] rounded-xl p-3.5 text-xs sm:text-sm text-[#1f3a52] mb-4"></div>
 
-      <!-- 篩選列 -->
       <div id="liunianFilterBar" class="hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 no-print">
         <div class="flex flex-wrap gap-1.5" id="ageRangeBtns">
           <button type="button" onclick="setAgeFilter('1-20')" class="age-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-[#1f3a52] text-white">1–20 歲</button>
@@ -711,7 +750,6 @@
           class="px-3 py-1.5 rounded-lg border border-[#d6ccb8] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#1f3a52]" />
       </div>
 
-      <!-- 百歲流年表格 -->
       <div id="liunianTableWrapper" class="hidden overflow-x-auto border border-[#e0d8c8] rounded-xl">
         <table class="w-full text-xs sm:text-sm text-left border-collapse">
           <thead>
@@ -734,6 +772,10 @@
     const STEMS = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
     const BRANCHES = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
     const ZODIACS = ["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"];
+    const CATEGORY_NAMES = {
+      0:"流年", 1:"父母祖業", 2:"兄弟姊妹", 3:"婚姻夫妻", 4:"子女後嗣",
+      5:"性情德行", 6:"事業功名", 7:"其他", 8:"師徒", 9:"雜論綜合", 10:"疾厄壽元"
+    };
 
     // 太玄配數表：甲己子午=9、乙庚丑未=8、丙辛寅申=7、丁壬卯酉=6、戊癸辰戌=5、巳亥=4
     const TAIXUAN_NUM = {
@@ -752,7 +794,7 @@
       5:[0,1,1], 6:[0,1,0], 7:[0,0,1], 8:[0,0,0]
     };
 
-    // 64 卦矩陣（index: [上卦 1-8][下卦 1-8]）
+    // 64 卦矩陣（key: "上卦-下卦"，先天序數 1-8）
     const GUA64 = {
       "1-1":"乾為天","1-2":"天澤履","1-3":"天火同人","1-4":"天雷無妄","1-5":"天風姤","1-6":"天水訟","1-7":"天山遁","1-8":"天地否",
       "2-1":"澤天夬","2-2":"兌為澤","2-3":"澤火革","2-4":"澤雷隨","2-5":"澤風大過","2-6":"澤水困","2-7":"澤山咸","2-8":"澤地萃",
@@ -764,7 +806,7 @@
       "8-1":"地天泰","8-2":"地澤臨","8-3":"地火明夷","8-4":"地雷復","8-5":"地風升","8-6":"地水師","8-7":"地山謙","8-8":"坤為地"
     };
 
-    // 天干合化配數：甲己乙庚=4、丙辛=6、丁壬戊癸=3
+    // 四柱天干取數訣（《鐵版神數詩訣》）：甲己乙庚=4、丙辛=6、丁壬戊癸=3
     const STEM_HUA_NUM = {
       "甲":4,"己":4,"乙":4,"庚":4,
       "丙":6,"辛":6,
@@ -775,12 +817,77 @@
     const BRANCH_TO_GUA = {
       "亥":6,"子":6,"寅":4,"巳":3,"午":3,"丑":8,"卯":1,"酉":1,"辰":2,"未":7,"申":7,"戌":5
     };
-    // 日干河洛配卦（簡化標準映射）
+    // 天干配卦正訣（先天序數）：壬甲從乾(1)，乙癸向坤(8)，庚震(4)辛巽(5)，己離(3)戊坎(6)，丙艮(7)丁兌(2)
     const STEM_TO_GUA = {
-      "甲":1,"乙":2,"丙":3,"丁":4,"戊":5,"己":6,"庚":7,"辛":8,"壬":1,"癸":8
+      "甲":1,"乙":8,"丙":7,"丁":2,"戊":6,"己":3,"庚":4,"辛":5,"壬":1,"癸":8
+    };
+    // 爻象（自初至上）反查先天八卦序數
+    const LINES_TO_TRIGRAM = {
+      "1,1,1":1,"1,1,0":2,"1,0,1":3,"1,0,0":4,
+      "0,1,1":5,"0,1,0":6,"0,0,1":7,"0,0,0":8
+    };
+    // 正統《河洛理數》天干取數：戊一乙癸二，庚三辛四同，壬甲從六數，丁七丙八宮，己九無差別
+    const HELUO_STEM_NUM = {
+      "甲":6,"乙":2,"丙":8,"丁":7,"戊":1,"己":9,"庚":3,"辛":4,"壬":6,"癸":2
+    };
+    // 正統《河洛理數》地支河圖數：亥子一六水，寅卯三八木，巳午二七火，申酉四九金，辰戌丑未五十土
+    const HELUO_BRANCH_NUM = {
+      "亥":[1,6],"子":[1,6],"寅":[3,8],"卯":[3,8],"巳":[2,7],"午":[2,7],
+      "申":[4,9],"酉":[4,9],"辰":[5,10],"戌":[5,10],"丑":[5,10],"未":[5,10]
+    };
+    // 後天洛書九宮卦名與對應先天序數（一坎二坤三震四巽五中六乾七兌八艮九離）
+    const LUOSHU_NAMES = ["","坎","坤","震","巽","中","乾","兌","艮","離"];
+    const LUOSHU_TO_XIANTIAN = { 1:6, 2:8, 3:4, 4:5, 6:1, 7:2, 8:7, 9:3 };
+
+    // 常用城市經度／時區預設（供真太陽時校正）
+    const CITY_PRESETS = [
+      { id:"taipei", label:"台北（121.5°E / UTC+8）", lon:121.5, tz:8 },
+      { id:"taichung", label:"台中（120.7°E / UTC+8）", lon:120.7, tz:8 },
+      { id:"kaohsiung", label:"高雄（120.3°E / UTC+8）", lon:120.3, tz:8 },
+      { id:"std120", label:"標準子午線（120.0°E / UTC+8）", lon:120.0, tz:8 },
+      { id:"fuzhou", label:"福州・福建（119.3°E / UTC+8）", lon:119.3, tz:8, region:"cn" },
+      { id:"xiamen", label:"廈門（118.1°E / UTC+8）", lon:118.1, tz:8, region:"cn" },
+      { id:"quanzhou", label:"泉州（118.6°E / UTC+8）", lon:118.6, tz:8, region:"cn" },
+      { id:"hk", label:"香港（114.2°E / UTC+8）", lon:114.2, tz:8 },
+      { id:"macau", label:"澳門（113.5°E / UTC+8）", lon:113.5, tz:8 },
+      { id:"shanghai", label:"上海（121.5°E / UTC+8）", lon:121.5, tz:8, region:"cn" },
+      { id:"hangzhou", label:"杭州（120.2°E / UTC+8）", lon:120.2, tz:8, region:"cn" },
+      { id:"suzhou", label:"蘇州（120.6°E / UTC+8）", lon:120.6, tz:8, region:"cn" },
+      { id:"nanjing", label:"南京（118.8°E / UTC+8）", lon:118.8, tz:8, region:"cn" },
+      { id:"beijing", label:"北京（116.4°E / UTC+8）", lon:116.4, tz:8, region:"cn" },
+      { id:"wuhan", label:"武漢（114.3°E / UTC+8）", lon:114.3, tz:8, region:"cn" },
+      { id:"shenzhen", label:"深圳（114.1°E / UTC+8）", lon:114.1, tz:8, region:"cn" },
+      { id:"guangzhou", label:"廣州（113.3°E / UTC+8）", lon:113.3, tz:8, region:"cn" },
+      { id:"xian", label:"西安（108.9°E / UTC+8）", lon:108.9, tz:8, region:"cn" },
+      { id:"chongqing", label:"重慶（106.5°E / UTC+8）", lon:106.5, tz:8, region:"cn" },
+      { id:"chengdu", label:"成都（104.1°E / UTC+8）", lon:104.1, tz:8, region:"cn" },
+      { id:"sg", label:"新加坡（103.8°E / UTC+8）", lon:103.8, tz:8 },
+      { id:"tokyo", label:"東京（139.7°E / UTC+9）", lon:139.7, tz:9 },
+      { id:"nyc", label:"紐約（-74.0°E / UTC-5）", lon:-74.0, tz:-5 },
+      { id:"london", label:"倫敦（-0.1°E / UTC+0）", lon:-0.1, tz:0 },
+      { id:"custom", label:"自訂經度／時區…", lon:120.0, tz:8 }
+    ];
+
+    // 中國大陸 1986–1991 歷史夏令時區間（起於當日 02:00，迄於當日 02:00）
+    const CN_DST_RANGES = {
+      1986: { start: [5, 4], end: [9, 14] },
+      1987: { start: [4, 12], end: [9, 13] },
+      1988: { start: [4, 17], end: [9, 11] },
+      1989: { start: [4, 16], end: [9, 17] },
+      1990: { start: [4, 15], end: [9, 16] },
+      1991: { start: [4, 14], end: [9, 15] }
     };
 
-    // 內建示範條文庫（含書版命例關鍵條號）
+    function getChinaDstPeriod(y, m, d, hh, mm) {
+      const r = CN_DST_RANGES[y];
+      if (!r) return null;
+      const cur = m * 1000000 + d * 10000 + hh * 100 + mm;
+      const st = r.start[0] * 1000000 + r.start[1] * 10000 + 200;
+      const ed = r.end[0] * 1000000 + r.end[1] * 10000 + 200;
+      return (cur >= st && cur < ed) ? r : null;
+    }
+
+    // 內建示範條文庫
     const DEMO_TIAOWEN = {
       "3788": "先天山地剝卦，數定初基，祖德深厚而早歲多遷。",
       "2664": "後天天山遁卦，宜藏鋒斂銳，待時而動則亨通。",
@@ -794,63 +901,77 @@
       "10616": "數終八刻，平生康寧，晚福綿長。"
     };
 
+    const HOUR_RANGES = {
+      "子":"23:00–01:00","丑":"01:00–03:00","寅":"03:00–05:00","卯":"05:00–07:00",
+      "辰":"07:00–09:00","巳":"09:00–11:00","午":"11:00–13:00","未":"13:00–15:00",
+      "申":"15:00–17:00","酉":"17:00–19:00","戌":"19:00–21:00","亥":"21:00–23:00"
+    };
+    const MONTH_SOLAR_TERM_DAY = [5, 4, 6, 5, 5, 6, 7, 7, 8, 8, 7, 7];
+
     // 全域狀態
     let customTiaowenDB = null;
+    let dbCategoryIndex = null;
     let currentResult = null;
+    let currentKaokeResults = [];
     let currentLiunianData = [];
     let currentAgeFilter = "1-20";
     let currentCalendarType = "solar";
+    let currentInputMode = "birth";
+    let lastBirthContext = null;
 
-    const HOUR_RANGES = {
-      "子": "23:00–01:00", "丑": "01:00–03:00", "寅": "03:00–05:00", "卯": "05:00–07:00",
-      "辰": "07:00–09:00", "巳": "09:00–11:00", "午": "11:00–13:00", "未": "13:00–15:00",
-      "申": "15:00–17:00", "酉": "17:00–19:00", "戌": "19:00–21:00", "亥": "21:00–23:00"
-    };
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
-    const MONTH_SOLAR_TERM_DAY = [5, 4, 6, 5, 5, 6, 7, 7, 8, 8, 7, 7];
+    function hasLunarLib() {
+      return typeof window.Solar !== "undefined" && typeof window.Lunar !== "undefined";
+    }
+
+    function getLunarDayLabel(d) {
+      if (d === 10) return "初十";
+      if (d < 10) return "初" + ["","一","二","三","四","五","六","七","八","九"][d];
+      if (d === 20) return "二十";
+      if (d < 20) return "十" + ["","一","二","三","四","五","六","七","八","九"][d - 10];
+      if (d === 30) return "三十";
+      return "廿" + ["","一","二","三","四","五","六","七","八","九"][d - 20];
+    }
 
     // ==================== 初始化下拉選單 ====================
     window.onload = function() {
-      const stemIds = ["yStem","mStem","dStem","hStem"];
-      const branchIds = ["yBranch","mBranch","dBranch","hBranch"];
-      stemIds.forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = STEMS.map(s => `<option value="${s}">${s}</option>`).join("");
+      ["yStem","mStem","dStem","hStem"].forEach(id => {
+        document.getElementById(id).innerHTML = STEMS.map(s => `<option value="${s}">${s}</option>`).join("");
       });
-      branchIds.forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = BRANCHES.map(b => `<option value="${b}">${b}</option>`).join("");
+      ["yBranch","mBranch","dBranch","hBranch"].forEach(id => {
+        document.getElementById(id).innerHTML = BRANCHES.map(b => `<option value="${b}">${b}</option>`).join("");
       });
-
-      // 生肖下拉
-      const zIds = ["fatherZodiac","motherZodiac","spouseZodiac"];
-      zIds.forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = `<option value="">未填</option>` + ZODIACS.map(z => `<option value="${z}">${z}</option>`).join("");
+      ["fatherZodiac","motherZodiac","spouseZodiac"].forEach(id => {
+        document.getElementById(id).innerHTML = `<option value="">未填</option>` + ZODIACS.map(z => `<option value="${z}">${z}</option>`).join("");
       });
 
-      // 農曆月日下拉（步驟四與步驟一農曆模式共用格式）
       const lmHtml = Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join("");
-      const ldHtml = Array.from({length:30},(_,i)=>`<option value="${i+1}">${i+1}日</option>`).join("");
+      const ldHtml = Array.from({length:30},(_,i)=>`<option value="${i+1}">${getLunarDayLabel(i+1)}</option>`).join("");
       document.getElementById("lunarMonth").innerHTML = Array.from({length:12},(_,i)=>`<option value="${i+1}">農曆 ${i+1} 月</option>`).join("");
-      document.getElementById("lunarDay").innerHTML = Array.from({length:30},(_,i)=>`<option value="${i+1}">初${i+1}</option>`).join("").replace("初11","十一").replace("初12","十二").replace("初13","十三").replace("初14","十四").replace("初15","十五").replace("初16","十六").replace("初17","十七").replace("初18","十八").replace("初19","十九").replace("初20","二十").replace("初21","廿一").replace("初22","廿二").replace("初23","廿三").replace("初24","廿四").replace("初25","廿五").replace("初26","廿六").replace("初27","廿七").replace("初28","廿八").replace("初29","廿九").replace("初30","三十").replace("初10","初十");
+      document.getElementById("lunarDay").innerHTML = ldHtml;
       document.getElementById("lunarInMonth").innerHTML = lmHtml;
       document.getElementById("lunarInDay").innerHTML = ldHtml;
       document.getElementById("lunarInMonth").value = "7";
       document.getElementById("lunarInDay").value = "8";
 
-      // 推算流年下拉（2020–2035）
       const targetSel = document.getElementById("targetYearSelect");
       let tyHtml = "";
       for (let y = 2020; y <= 2035; y++) {
-        const s = STEMS[(y - 4) % 10];
-        const b = BRANCHES[(y - 4) % 12];
-        const z = ZODIACS[(y - 4) % 12];
+        const s = STEMS[((y - 4) % 10 + 10) % 10];
+        const b = BRANCHES[((y - 4) % 12 + 12) % 12];
+        const z = ZODIACS[((y - 4) % 12 + 12) % 12];
         tyHtml += `<option value="${y}" ${y === 2026 ? "selected" : ""}>${y} ${s}${b}${z}年</option>`;
       }
       targetSel.innerHTML = tyHtml;
 
-      // 求測時柱
       const qh = document.getElementById("queryHour");
       BRANCHES.forEach(b => {
         const opt = document.createElement("option");
@@ -859,11 +980,22 @@
         qh.appendChild(opt);
       });
 
-      // 預設同步公曆生辰並計算排盤基準
+      const citySel = document.getElementById("cityPreset");
+      citySel.innerHTML = CITY_PRESETS.map(c => `<option value="${c.id}" ${c.id === "taipei" ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("");
+      applyCityPreset(false);
+
+      const calStatus = document.getElementById("calendarEngineStatus");
+      if (hasLunarLib()) {
+        calStatus.textContent = "曆法引擎：lunar-javascript 精確萬年曆與節氣已就緒";
+      } else {
+        calStatus.textContent = "曆法引擎：離線備援模式（建議聯網載入 lunar-javascript 取得精確節氣）";
+      }
+
       syncFromBirthInputs();
     };
 
     function switchInputMode(mode) {
+      currentInputMode = mode;
       const isBirth = mode === "birth";
       document.getElementById("birthInputPanel").classList.toggle("hidden", !isBirth);
       document.getElementById("ganzhiInputPanel").classList.toggle("hidden", isBirth);
@@ -896,14 +1028,90 @@
       document.getElementById("calBtnLunar").className = !isSolar
         ? "py-1.5 rounded-lg text-xs font-bold bg-[#222222] text-white transition"
         : "py-1.5 rounded-lg text-xs font-medium text-[#665f55] transition";
-      document.getElementById("birthDateLabel").textContent = isSolar ? "公曆出生日期" : "農曆出生日期（年/月/日）";
+      document.getElementById("birthDateLabel").textContent = isSolar ? "公曆出生日期" : "農曆出生日期（年/月/日/閏）";
       document.getElementById("solarDateInput").classList.toggle("hidden", !isSolar);
       document.getElementById("lunarDateInputs").classList.toggle("hidden", isSolar);
       document.getElementById("lunarDateInputs").classList.toggle("grid", !isSolar);
       syncFromBirthInputs();
     }
 
-    // 公曆轉儒略日數（計算日柱）
+    // ==================== 真太陽時、夏令時與節氣排盤 ====================
+    function calcEquationOfTime(y, m, d) {
+      const start = Date.UTC(y, 0, 1);
+      const cur = Date.UTC(y, m - 1, d);
+      const dayOfYear = Math.floor((cur - start) / 86400000) + 1;
+      const B = (2 * Math.PI / 365) * (dayOfYear - 81);
+      return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    }
+
+    function applyCityPreset(doSync = true) {
+      const id = document.getElementById("cityPreset").value;
+      const found = CITY_PRESETS.find(c => c.id === id);
+      if (found && id !== "custom") {
+        document.getElementById("birthLon").value = String(found.lon);
+        document.getElementById("birthTz").value = String(found.tz);
+      }
+      if (doSync) syncFromBirthInputs();
+    }
+
+    function onCustomGeoChange() {
+      document.getElementById("cityPreset").value = "custom";
+      syncFromBirthInputs();
+    }
+
+    function toggleDstFromBanner(checked) {
+      document.getElementById("useDst").checked = checked;
+      syncFromBirthInputs();
+    }
+
+    function applyTrueSolarTime(y, m, d, hh, mm, lon, tz, useTst, useDst) {
+      const dstMin = useDst ? -60 : 0;
+      const stdMs = Date.UTC(y, m - 1, d, hh, mm, 0) + dstMin * 60000;
+      const sd = new Date(stdMs);
+      const lonOffsetMin = (lon - tz * 15) * 4;
+      const eotMin = calcEquationOfTime(sd.getUTCFullYear(), sd.getUTCMonth() + 1, sd.getUTCDate());
+      const solarShiftMin = useTst ? (lonOffsetMin + eotMin) : 0;
+      const finalMs = stdMs + Math.round(solarShiftMin * 60000);
+      const fd = new Date(finalMs);
+      return {
+        y: fd.getUTCFullYear(),
+        m: fd.getUTCMonth() + 1,
+        d: fd.getUTCDate(),
+        hh: fd.getUTCHours(),
+        mm: fd.getUTCMinutes(),
+        ss: fd.getUTCSeconds(),
+        lonOffsetMin,
+        eotMin,
+        dstMin,
+        totalShiftMin: dstMin + solarShiftMin,
+        useTst,
+        useDst
+      };
+    }
+
+    function isWinterToSummerSolstice(y, m, d, lunarObj = null) {
+      if (lunarObj && typeof lunarObj.getJieQiTable === "function" && hasLunarLib()) {
+        try {
+          const table = lunarObj.getJieQiTable();
+          const curSolar = window.Solar.fromYmdHms(y, m, d, 12, 0, 0);
+          const xiaZhi = table["夏至"];
+          const dongZhi = table["冬至"];
+          const nextDongZhi = table["DONG_ZHI"];
+          if (xiaZhi && dongZhi) {
+            const curKey = curSolar.toYmdHms();
+            const xzKey = xiaZhi.toYmdHms();
+            const dzKey = dongZhi.toYmdHms();
+            const nextDzKey = nextDongZhi ? nextDongZhi.toYmdHms() : null;
+            // table["冬至"] 為前一年冬至、table["DONG_ZHI"] 為當年冬至，需區間判斷避免下半年誤判
+            return (curKey >= dzKey && curKey < xzKey) || (nextDzKey && curKey >= nextDzKey);
+          }
+        } catch (err) {
+          // 忽略並退回太陽日近似
+        }
+      }
+      return (m === 12 && d >= 22) || m <= 5 || (m === 6 && d < 21);
+    }
+
     function getJDN(y, m, d) {
       const a = Math.floor((14 - m) / 12);
       const yy = y + 4800 - a;
@@ -911,82 +1119,199 @@
       return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
     }
 
-    // 依公曆日期時間換算四柱干支
-    function solarToFourPillars(y, m, d, hh) {
-      let baziYear = y;
-      if (m < 2 || (m === 2 && d < 4)) baziYear -= 1; // 立春換年近似
-      const yStemIdx = (baziYear - 4) % 10;
-      const yBranchIdx = (baziYear - 4) % 12;
+    function solarToFourPillars(y, m, d, hh, mm = 0, ziMode = 2, ss = 0) {
+      if (hasLunarLib()) {
+        try {
+          const solar = window.Solar.fromYmdHms(y, m, d, hh, mm, ss);
+          const lunar = solar.getLunar();
+          const ec = lunar.getEightChar();
+          ec.setSect(ziMode);
+          const yGZ = ec.getYear();
+          const mGZ = ec.getMonth();
+          const dGZ = ec.getDay();
+          const hGZ = ec.getTime();
+          const stdYearGZ = STEMS[((y - 4) % 10 + 10) % 10] + BRANCHES[((y - 4) % 12 + 12) % 12];
+          const baziYear = (m <= 2 && yGZ !== stdYearGZ) ? (y - 1) : y;
+          return {
+            yS: yGZ[0], yB: yGZ[1],
+            mS: mGZ[0], mB: mGZ[1],
+            dS: dGZ[0], dB: dGZ[1],
+            hS: hGZ[0], hB: hGZ[1],
+            baziYear,
+            lunarMonth: Math.abs(lunar.getMonth()),
+            lunarDay: lunar.getDay(),
+            isLeap: lunar.getMonth() < 0,
+            isWinterToSummer: isWinterToSummerSolstice(y, m, d, lunar),
+            exact: true
+          };
+        } catch (err) {
+          console.warn("lunar-javascript 換算失敗，改用離線近似：", err);
+        }
+      }
 
-      // 節氣月支（以各月近似交節日切換）
+      const baziYear = (m < 2 || (m === 2 && d < 4)) ? (y - 1) : y;
+      const yStemIdx = ((baziYear - 4) % 10 + 10) % 10;
+      const yBranchIdx = ((baziYear - 4) % 12 + 12) % 12;
+
       const termDay = MONTH_SOLAR_TERM_DAY[m - 1];
-      let mBranchIdx = (d >= termDay) ? m % 12 : (m + 11) % 12;
-      // 修正：立春(2月)為寅(2)
       const solarMonthToBranch = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
-      mBranchIdx = (d >= termDay) ? solarMonthToBranch[m - 1] : solarMonthToBranch[(m + 10) % 12];
+      const mBranchIdx = (d >= termDay) ? solarMonthToBranch[m - 1] : solarMonthToBranch[(m + 10) % 12];
       const monthFromYin = (mBranchIdx - 2 + 12) % 12;
-      const mStartStem = [2, 4, 6, 8, 0][yStemIdx % 5]; // 五虎遁
+      const mStartStem = [2, 4, 6, 8, 0][yStemIdx % 5];
       const mStemIdx = (mStartStem + monthFromYin) % 10;
 
-      // 日柱（夜子 23 點以後計入次日）
-      let dayAdj = (hh >= 23) ? 1 : 0;
-      const jdn = getJDN(y, m, d) + dayAdj;
-      const dStemIdx = (jdn + 9) % 10;
-      const dBranchIdx = (jdn + 1) % 12;
+      const baseJdn = getJDN(y, m, d);
+      const dayAdj = (hh >= 23 && ziMode === 1) ? 1 : 0;
+      const dStemIdx = ((baseJdn + dayAdj + 9) % 10 + 10) % 10;
+      const dBranchIdx = ((baseJdn + dayAdj + 1) % 12 + 12) % 12;
 
-      // 時柱（五鼠遁）
+      const timeDayStemIdx = (hh >= 23) ? (((baseJdn + 1 + 9) % 10 + 10) % 10) : dStemIdx;
       const hBranchIdx = Math.floor((hh + 1) / 2) % 12;
-      const hStartStem = [0, 2, 4, 6, 8][dStemIdx % 5];
+      const hStartStem = [0, 2, 4, 6, 8][timeDayStemIdx % 5];
       const hStemIdx = (hStartStem + hBranchIdx) % 10;
 
       return {
-        yS: STEMS[(yStemIdx + 10) % 10], yB: BRANCHES[(yBranchIdx + 12) % 12],
+        yS: STEMS[yStemIdx], yB: BRANCHES[yBranchIdx],
         mS: STEMS[mStemIdx], mB: BRANCHES[mBranchIdx],
-        dS: STEMS[(dStemIdx + 10) % 10], dB: BRANCHES[(dBranchIdx + 12) % 12],
+        dS: STEMS[dStemIdx], dB: BRANCHES[dBranchIdx],
         hS: STEMS[hStemIdx], hB: BRANCHES[hBranchIdx],
-        baziYear
+        baziYear,
+        lunarMonth: Math.max(1, Math.min(12, ((m + 10) % 12) + 1)),
+        lunarDay: Math.max(1, Math.min(30, d)),
+        isLeap: false,
+        isWinterToSummer: isWinterToSummerSolstice(y, m, d, null),
+        exact: false
       };
     }
 
-    // 由出生年月日時同步更新四柱與摘要列
     function syncFromBirthInputs() {
       const timeStr = document.getElementById("birthTimeInput").value || "12:00";
       const [hh, mm] = timeStr.split(":").map(Number);
-      let y, m, d, summaryPrefix = "";
+      const lon = parseFloat(document.getElementById("birthLon").value);
+      const tz = parseFloat(document.getElementById("birthTz").value);
+      const safeLon = Number.isFinite(lon) ? lon : 120.0;
+      const safeTz = Number.isFinite(tz) ? tz : 8;
+      const useTst = document.getElementById("useTrueSolarTime").checked;
+      const useDst = document.getElementById("useDst").checked;
+      const ziMode = parseInt(document.getElementById("ziHourMode").value, 10) === 1 ? 1 : 2;
+      const fmtMin = v => `${v >= 0 ? "+" : ""}${v.toFixed(1)}分`;
+      const fmtHms = t => `${String(t.hh).padStart(2,"0")}:${String(t.mm).padStart(2,"0")}:${String(t.ss).padStart(2,"0")}`;
+      const fmtDetail = t => `${useTst ? `・經度${fmtMin(t.lonOffsetMin)}・均時${fmtMin(t.eotMin)}` : ""}${useDst ? "・夏令-60分" : ""}`;
+
+      let y = 1989, dstDate = null, summaryPrefix = "", tst = null, fp = null;
 
       if (currentCalendarType === "solar") {
         const dateStr = document.getElementById("solarDateInput").value || "1989-08-09";
-        [y, m, d] = dateStr.split("-").map(Number);
-        const fp = solarToFourPillars(y, m, d, hh);
+        const [sy, sm, sd] = dateStr.split("-").map(Number);
+        y = sy;
+        dstDate = { sy, sm, sd };
+        tst = applyTrueSolarTime(sy, sm, sd, hh, mm, safeLon, safeTz, useTst, useDst);
+        fp = solarToFourPillars(tst.y, tst.m, tst.d, tst.hh, tst.mm, ziMode, tst.ss);
         const z = ZODIACS[BRANCHES.indexOf(fp.yB)];
-        summaryPrefix = `公曆 ${y}年${m}月${d}日 ${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}　→　四柱：${fp.yS}${fp.yB}（${z}） ${fp.mS}${fp.mB} ${fp.dS}${fp.dB} ${fp.hS}${fp.hB}`;
-        applyPillarsToSelects(fp, y);
-        document.getElementById("lunarMonth").value = String(Math.max(1, Math.min(12, ((m + 10) % 12) + 1)));
-        document.getElementById("lunarDay").value = String(Math.max(1, Math.min(30, d)));
+        const modeTag = fp.exact ? `農曆${fp.isLeap ? "閏" : ""}${fp.lunarMonth}月${getLunarDayLabel(fp.lunarDay)}` : "離線近似節氣";
+        const halfTag = fp.hB === "子" ? (tst.hh >= 23 ? "夜子" : "早子") : (fp.hB === "午" ? (tst.hh < 12 ? "晝午" : "午後") : `${fp.hB}時`);
+        const tstNote = useTst || useDst
+          ? ` → 真太陽時 ${tst.y}/${tst.m}/${tst.d} ${fmtHms(tst)}［${halfTag}${fmtDetail(tst)}］`
+          : `［${halfTag}・未校正真太陽時］`;
+        summaryPrefix = `公曆 ${sy}/${sm}/${sd} ${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}${tstNote}（${modeTag}・${ziMode === 2 ? "夜子不換日" : "夜子換次日"}）→ 四柱：${fp.yS}${fp.yB}（${z}） ${fp.mS}${fp.mB} ${fp.dS}${fp.dB} ${fp.hS}${fp.hB}`;
+        applyPillarsToSelects(fp, sy);
+        document.getElementById("lunarMonth").value = String(fp.lunarMonth);
+        document.getElementById("lunarDay").value = String(fp.lunarDay);
+        document.getElementById("isLeapMonth").value = fp.isLeap ? "1" : "0";
       } else {
-        y = parseInt(document.getElementById("lunarInYear").value, 10) || 1989;
+        const ly = parseInt(document.getElementById("lunarInYear").value, 10) || 1989;
         const lm = parseInt(document.getElementById("lunarInMonth").value, 10) || 7;
         const ld = parseInt(document.getElementById("lunarInDay").value, 10) || 8;
-        // 簡易農曆近似換算公曆（約 +29 天，供前端無外連離線推演）
-        const approxDate = new Date(y, lm - 1, ld + 29);
-        const sy = approxDate.getFullYear();
-        const sm = approxDate.getMonth() + 1;
-        const sd = approxDate.getDate();
-        const fp = solarToFourPillars(sy, sm, sd, hh);
-        const z = ZODIACS[BRANCHES.indexOf(fp.yB)];
-        summaryPrefix = `農曆 ${y}年${lm}月${ld}日 ${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}（近似換算公曆 ${sy}/${sm}/${sd}）→ ${fp.yS}${fp.yB}（${z}） ${fp.mS}${fp.mB} ${fp.dS}${fp.dB} ${fp.hS}${fp.hB}`;
-        applyPillarsToSelects(fp, y);
-        document.getElementById("lunarMonth").value = String(lm);
-        document.getElementById("lunarDay").value = String(ld);
+        const isLeap = document.getElementById("lunarInLeap").value === "1";
+        y = ly;
+
+        if (hasLunarLib()) {
+          try {
+            const lunarObj = window.Lunar.fromYmdHms(ly, isLeap ? -lm : lm, ld, hh, mm, 0);
+            const solarObj = lunarObj.getSolar();
+            const sy = solarObj.getYear();
+            const sm = solarObj.getMonth();
+            const sd = solarObj.getDay();
+            y = sy;
+            dstDate = { sy, sm, sd };
+            tst = applyTrueSolarTime(sy, sm, sd, hh, mm, safeLon, safeTz, useTst, useDst);
+            fp = solarToFourPillars(tst.y, tst.m, tst.d, tst.hh, tst.mm, ziMode, tst.ss);
+            const z = ZODIACS[BRANCHES.indexOf(fp.yB)];
+            const halfTag = fp.hB === "子" ? (tst.hh >= 23 ? "夜子" : "早子") : (fp.hB === "午" ? (tst.hh < 12 ? "晝午" : "午後") : `${fp.hB}時`);
+            const tstNote = useTst || useDst
+              ? `・真太陽時 ${tst.y}/${tst.m}/${tst.d} ${fmtHms(tst)}［${halfTag}${fmtDetail(tst)}］`
+              : `［${halfTag}］`;
+            summaryPrefix = `農曆 ${ly}年${isLeap ? "閏" : ""}${lm}月${getLunarDayLabel(ld)} ${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}（公曆 ${sy}/${sm}/${sd}${tstNote}・${ziMode === 2 ? "夜子不換日" : "夜子換次日"}）→ 四柱：${fp.yS}${fp.yB}（${z}） ${fp.mS}${fp.mB} ${fp.dS}${fp.dB} ${fp.hS}${fp.hB}`;
+            applyPillarsToSelects(fp, sy);
+            document.getElementById("lunarMonth").value = String(lm);
+            document.getElementById("lunarDay").value = String(ld);
+            document.getElementById("isLeapMonth").value = isLeap ? "1" : "0";
+          } catch (err) {
+            showToast("該農曆年份無此閏月或日期無效，請檢查輸入", "error");
+            return;
+          }
+        } else {
+          const approxDate = new Date(ly, lm - 1, ld + 29);
+          const sy = approxDate.getFullYear();
+          const sm = approxDate.getMonth() + 1;
+          const sd = approxDate.getDate();
+          dstDate = { sy, sm, sd };
+          tst = applyTrueSolarTime(sy, sm, sd, hh, mm, safeLon, safeTz, useTst, useDst);
+          fp = solarToFourPillars(tst.y, tst.m, tst.d, tst.hh, tst.mm, ziMode, tst.ss);
+          const z = ZODIACS[BRANCHES.indexOf(fp.yB)];
+          summaryPrefix = `農曆 ${ly}年${lm}月${ld}日（離線近似公曆 ${sy}/${sm}/${sd}）→ ${fp.yS}${fp.yB}（${z}） ${fp.mS}${fp.mB} ${fp.dS}${fp.dB} ${fp.hS}${fp.hB}`;
+          applyPillarsToSelects(fp, sy);
+          document.getElementById("lunarMonth").value = String(lm);
+          document.getElementById("lunarDay").value = String(ld);
+          document.getElementById("isLeapMonth").value = isLeap ? "1" : "0";
+        }
+      }
+
+      // 依出生地與出生年份顯示中國大陸 1986–1991 歷史夏令時提醒
+      const dstBanner = document.getElementById("dstHintBanner");
+      if (dstBanner) {
+        const presetId = document.getElementById("cityPreset").value;
+        const presetObj = CITY_PRESETS.find(c => c.id === presetId);
+        const isMainland = presetObj && presetObj.region === "cn";
+        const cnDst = (isMainland && dstDate) ? getChinaDstPeriod(dstDate.sy, dstDate.sm, dstDate.sd, hh, mm) : null;
+        if (cnDst) {
+          dstBanner.classList.remove("hidden");
+          const rangeText = `${cnDst.start[0]}/${cnDst.start[1]}–${cnDst.end[0]}/${cnDst.end[1]}`;
+          if (!useDst) {
+            dstBanner.className = "mt-3 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2";
+            dstBanner.innerHTML = `<span>⚠️ <strong>夏令時提醒：</strong>${dstDate.sy} 年中國大陸夏令時期間為 ${rangeText}（${escapeHtml(presetObj.label.split("（")[0])}適用）。若出生紀錄為當時鐘面時間，建議扣除 1 小時（若已為標準時間或時辰近似則免勾）。</span><button type="button" onclick="toggleDstFromBanner(true)" class="px-2.5 py-1 rounded bg-amber-700 hover:bg-amber-800 text-white font-bold whitespace-nowrap transition">一鍵勾選夏令時(-1h)</button>`;
+          } else {
+            dstBanner.className = "mt-3 px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs flex flex-wrap items-center justify-between gap-2";
+            dstBanner.innerHTML = `<span>✔ 已套用夏令時(-1h) 校正（${dstDate.sy} 年中國大陸夏令時期間：${rangeText}）。</span><button type="button" onclick="toggleDstFromBanner(false)" class="px-2.5 py-1 rounded border border-emerald-600 text-emerald-800 hover:bg-emerald-100 font-bold whitespace-nowrap transition">取消夏令時</button>`;
+          }
+        } else {
+          dstBanner.classList.add("hidden");
+          dstBanner.innerHTML = "";
+        }
+      }
+
+      if (fp && tst) {
+        lastBirthContext = {
+          exactHour: tst.hh,
+          exactMin: tst.mm,
+          baziYear: fp.baziYear,
+          isWinterToSummer: fp.isWinterToSummer,
+          ziMode,
+          tst,
+          lon: safeLon,
+          tz: safeTz,
+          useTst,
+          useDst
+        };
       }
 
       const targetYear = parseInt(document.getElementById("targetYearSelect").value, 10) || 2026;
-      const ts = STEMS[(targetYear - 4) % 10];
-      const tb = BRANCHES[(targetYear - 4) % 12];
-      const tz = ZODIACS[(targetYear - 4) % 12];
+      const ts = STEMS[((targetYear - 4) % 10 + 10) % 10];
+      const tb = BRANCHES[((targetYear - 4) % 12 + 12) % 12];
+      const tzName = ZODIACS[((targetYear - 4) % 12 + 12) % 12];
       const virtualAge = Math.max(1, targetYear - y + 1);
       document.getElementById("birthSummaryText").textContent = summaryPrefix;
-      document.getElementById("targetYearSummaryText").textContent = `${targetYear} ${ts}${tb}${tz}年（虛歲 ${virtualAge} 歲）`;
+      document.getElementById("targetYearSummaryText").textContent = `${targetYear} ${ts}${tb}${tzName}年（虛歲 ${virtualAge} 歲）`;
     }
 
     function applyPillarsToSelects(fp, birthYear) {
@@ -1001,22 +1326,23 @@
       document.getElementById("birthYear").value = String(birthYear);
     }
 
-    // 依四柱干支反推可能的公曆年份與時辰區間
     function updateReverseTimeHint() {
       const yGZ = document.getElementById("yStem").value + document.getElementById("yBranch").value;
       const mGZ = document.getElementById("mStem").value + document.getElementById("mBranch").value;
-      const dGZ = document.getElementById("dStem").value + document.getElementById("dBranch").value;
+      const dS = document.getElementById("dStem").value;
+      const dB = document.getElementById("dBranch").value;
+      const dGZ = dS + dB;
       const hB = document.getElementById("hBranch").value;
+      const dayGua = GUA64[`${BRANCH_TO_GUA[dB]}-${STEM_TO_GUA[dS]}`] || "—";
 
       const matchedYears = [];
       for (let y = 1900; y <= 2035; y++) {
-        const gz = STEMS[(y - 4) % 10] + BRANCHES[(y - 4) % 12];
+        const gz = STEMS[((y - 4) % 10 + 10) % 10] + BRANCHES[((y - 4) % 12 + 12) % 12];
         if (gz === yGZ) matchedYears.push(y);
       }
       const hourRange = HOUR_RANGES[hB] || "未知";
-      const hintEl = document.getElementById("reverseTimeHintText");
-      hintEl.innerHTML =
-        `年柱 <strong>${yGZ}</strong> 對應近現代公曆年份：<strong>${matchedYears.join("、") || "無"}</strong>　｜　時支 <strong>${hB}時</strong> 對應時間區間：<strong>${hourRange}</strong>。<br>` +
+      document.getElementById("reverseTimeHintText").innerHTML =
+        `年柱 <strong>${yGZ}</strong> 對應近現代公曆年份：<strong>${matchedYears.join("、") || "無"}</strong>　｜　時支 <strong>${hB}時</strong> 對應時間區間：<strong>${hourRange}</strong>　｜　日柱配卦（正訣）：<strong>${dayGua}</strong>。<br>` +
         `目前組合：<strong>${yGZ} ${mGZ} ${dGZ} ${document.getElementById("hStem").value}${hB}</strong>（可於下方直接調整「出生公曆年」鎖定世代）。`;
     }
 
@@ -1026,7 +1352,8 @@
       t.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white transition-all duration-300 no-print " +
         (type === "error" ? "bg-[#a93226]" : type === "success" ? "bg-[#1e8449]" : "bg-[#1f3a52]");
       t.classList.remove("hidden");
-      setTimeout(() => t.classList.add("hidden"), 2800);
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
     }
 
     function loadPreset(type) {
@@ -1037,8 +1364,13 @@
         document.getElementById("hStem").value = "甲"; document.getElementById("hBranch").value = "午";
         setGender("男");
         document.getElementById("birthYear").value = "1950";
+        document.getElementById("lunarMonth").value = "7";
+        document.getElementById("lunarDay").value = "12";
+        document.getElementById("isLeapMonth").value = "0";
+        document.getElementById("ganzhiHalfHour").value = "default";
+        document.getElementById("ganzhiSolstice").value = "summer_to_winter";
         switchInputMode("ganzhi");
-        showToast("已載入書版例：庚寅 甲申 丙午 甲午（男）", "info");
+        showToast("已載入書版例：庚寅 甲申 丙午 甲午（男・日柱卦火山旅）", "info");
       } else if (type === "y1984") {
         document.getElementById("yStem").value = "甲"; document.getElementById("yBranch").value = "子";
         document.getElementById("mStem").value = "乙"; document.getElementById("mBranch").value = "亥";
@@ -1046,12 +1378,17 @@
         document.getElementById("hStem").value = "癸"; document.getElementById("hBranch").value = "未";
         setGender("男");
         document.getElementById("birthYear").value = "1984";
+        document.getElementById("lunarMonth").value = "10";
+        document.getElementById("lunarDay").value = "21";
+        document.getElementById("isLeapMonth").value = "0";
+        document.getElementById("ganzhiHalfHour").value = "default";
+        document.getElementById("ganzhiSolstice").value = "summer_to_winter";
         switchInputMode("ganzhi");
         showToast("已載入例盤：甲子 乙亥 庚戌 癸未（男·1984）", "info");
       }
     }
 
-    // 上傳並解析 tiaowen.json（支援陣列格式 [{"n":1001,"c":0,"g":0,"age":47,"t":"..."}] 與物件格式）
+    // ==================== 條文庫匯入與索引快取 ====================
     function handleJsonUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1059,116 +1396,128 @@
       reader.onload = function(evt) {
         try {
           const parsed = JSON.parse(evt.target.result);
-          let dbMap = {};
+          const dbMap = {};
+          const catIndex = {};
           let count = 0;
+
+          const registerItem = (item) => {
+            if (!item || item.n == null) return;
+            const key = String(item.n);
+            dbMap[key] = item;
+            count++;
+            const c = item.c != null ? String(item.c) : "unknown";
+            if (!catIndex[c]) catIndex[c] = [];
+            catIndex[c].push(item);
+          };
+
           if (Array.isArray(parsed)) {
-            parsed.forEach(item => {
-              if (item && item.n != null) {
-                dbMap[String(item.n)] = item;
+            parsed.forEach(registerItem);
+          } else if (parsed && Array.isArray(parsed.entries)) {
+            parsed.entries.forEach(registerItem);
+          } else if (parsed && typeof parsed === "object") {
+            Object.entries(parsed).forEach(([k, v]) => {
+              if (v && typeof v === "object") {
+                registerItem({ n: v.n != null ? v.n : k, ...v });
+              } else {
+                dbMap[String(k)] = v;
                 count++;
               }
             });
-          } else if (typeof parsed === "object" && parsed !== null) {
-            dbMap = parsed;
-            count = Object.keys(parsed).length;
           } else {
             throw new Error("格式不符");
           }
+
+          Object.values(catIndex).forEach(arr => {
+            arr.sort((a, b) => Number(a.n) - Number(b.n));
+          });
+
           customTiaowenDB = dbMap;
+          dbCategoryIndex = catIndex;
           document.getElementById("dbStatusText").innerHTML =
-            `<span class="inline-block w-2 h-2 rounded-full bg-[#2ecc71]"></span> 已成功載入本機完整條文庫（共 ${count.toLocaleString()} 條），所有查詢與命書將優先顯示真實原文。`;
-          showToast(`成功匯入 tiaowen.json（共 ${count.toLocaleString()} 條）`, "success");
-          if (currentResult) renderEightCategories();
-        } catch (err) {
-          showToast("解析 tiaowen.json 失敗，請確認檔案為有效 JSON 格式", "error");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    // 依類別 c、性別 g、年齡 age_range 進行確定性篩選查詢（僅於匯入本機條文庫時啟用）
-    function findFilteredTiaowen(seedNo, opts = {}) {
-      if (!customTiaowenDB) {
-        return { no: seedNo, ...getTiaowen(seedNo), filtered: false };
-      }
-      const { category = null, genderCode = 0, targetAge = null, requireHighQuality = true } = opts;
-      const direct = getTiaowen(seedNo);
-      const matchMeta = (m) => {
-        if (!m || typeof m !== "object") return false;
-        if (category !== null && m.c !== undefined && Number(m.c) !== category) return false;
-        if (genderCode !== 0 && m.g !== undefined && Number(m.g) !== 0 && Number(m.g) !== genderCode) return false;
-        if (targetAge !== null && m.age !== undefined) {
-          if (Array.isArray(m.age_range) && m.age_range.length > 0) {
-            if (!m.age_range.map(Number).includes(targetAge)) {
-              const aMin = Math.min(...m.age_range.map(Number));
-              const aMax = Math.max(...m.age_range.map(Number));
-              if (!(targetAge >= aMin && targetAge <= aMax)) return false;
-            }
-          } else {
-            const aStart = Number(m.age);
-            const aEnd = m.age_end !== undefined ? Number(m.age_end) : aStart;
-            if (!(targetAge >= aStart && targetAge <= aEnd)) return false;
+            `<span class="inline-block w-2 h-2 rounded-full bg-[#2ecc71]"></span> 已成功載入本機完整條文庫（共 ${count.toLocaleString()} 條），已預建分類索引並啟用實測考刻與百歲過濾。`;
+          showToast(`成功匯入條文庫（共 ${count.toLocaleString()} 條）`, "success");
+          if (currentResult) {
+            updateKaokeState();
+            renderEightCategories();
+            if (currentLiunianData.length > 0) generate100Years();
           }
+        } catch (err) {
+          showToast("解析 JSON 失敗，請確認檔案為有效條文庫格式", "error");
         }
-        return true;
       };
-      if (direct.meta && matchMeta(direct.meta)) {
-        return { no: seedNo, ...direct, filtered: true };
-      }
-      // 確定性環狀搜尋符合條件之條文（優先高 quality_score 且無嚴重邏輯衝突）
-      const start = Math.max(1001, Math.min(13000, Number(seedNo) || 1001));
-      const pool = [];
-      for (const k in customTiaowenDB) {
-        const entry = customTiaowenDB[k];
-        if (matchMeta(entry)) {
-          pool.push(entry);
+      reader.readAsText(file, "utf-8");
+    }
+
+    function getTiaowen(no) {
+      const key = String(no);
+      if (customTiaowenDB && Object.prototype.hasOwnProperty.call(customTiaowenDB, key) && customTiaowenDB[key] != null) {
+        const entry = customTiaowenDB[key];
+        if (typeof entry === "string") {
+          return { text: entry, isDemo: false, meta: null };
         }
+        if (typeof entry === "object") {
+          const text = entry.t || entry.text || entry.content || entry.原文 || entry.條文 || entry.条文 || entry.duanyu || entry.斷語 || entry.断语 || JSON.stringify(entry);
+          return { text: String(text), isDemo: false, meta: entry };
+        }
+        return { text: String(entry), isDemo: false, meta: null };
       }
+      if (DEMO_TIAOWEN[key]) {
+        return { text: DEMO_TIAOWEN[key], isDemo: true, meta: null };
+      }
+      return { text: null, isDemo: true, meta: null };
+    }
+
+    function findFilteredTiaowen(seedNo, targetCat, genderStr, targetAge = null) {
+      const direct = getTiaowen(seedNo);
+      if (!customTiaowenDB || !dbCategoryIndex) {
+        return { no: seedNo, text: direct.text, isDemo: direct.isDemo, meta: direct.meta, filtered: false, noMatch: !direct.text };
+      }
+
+      const gCode = genderStr === "男" ? 1 : 2;
+      const matchGender = (m) => {
+        if (!m || m.g == null) return true;
+        return Number(m.g) === 0 || Number(m.g) === gCode;
+      };
+      const matchAge = (m) => {
+        if (targetAge === null) return true;
+        if (!m) return false;
+        if (Array.isArray(m.age_range) && m.age_range.length > 0) {
+          return m.age_range.includes(targetAge);
+        }
+        if (m.age != null && Number(m.age) > 0) {
+          return Number(m.age) === targetAge;
+        }
+        return false;
+      };
+
+      const dMeta = direct.meta;
+      if (dMeta && Number(dMeta.c) === targetCat && matchGender(dMeta) && matchAge(dMeta)) {
+        return { no: seedNo, text: direct.text, isDemo: false, meta: dMeta, filtered: true, noMatch: false };
+      }
+
+      const catPool = dbCategoryIndex[String(targetCat)] || [];
+      const pool = catPool.filter(m => matchGender(m) && matchAge(m));
       if (pool.length === 0) {
-        return { no: seedNo, ...direct, filtered: false };
+        return { no: seedNo, text: null, isDemo: false, meta: null, filtered: true, noMatch: true };
       }
-      let targetPool = pool;
-      if (requireHighQuality) {
-        const cleanPool = pool.filter(e =>
-          !(Array.isArray(e.flags) && e.flags.includes("text_age_logic_conflict")) &&
-          (e.quality_score === undefined || Number(e.quality_score) >= 85)
-        );
-        if (cleanPool.length > 0) targetPool = cleanPool;
-      }
-      targetPool.sort((a, b) => Number(a.n) - Number(b.n));
-      const picked = targetPool[Math.abs(start) % targetPool.length];
-      return { no: Number(picked.n), text: String(picked.t || ""), isDemo: false, meta: picked, filtered: true };
-    }
 
-    // 簡繁相容文本組合（供關鍵詞與衝突偵測共用）
-    function getSearchableText(entryOrText, meta = null) {
-      const t = typeof entryOrText === "string" ? entryOrText : String(entryOrText?.t || "");
-      const tCn = (meta && meta.t_cn) ? String(meta.t_cn) : (typeof entryOrText === "object" && entryOrText?.t_cn ? String(entryOrText.t_cn) : "");
-      return tCn ? `${t} ${tCn}` : t;
-    }
-
-    function getPolarityBadgeHtml(meta) {
-      if (!meta || !meta.polarity) return "";
-      const map = {
-        "大吉": "bg-emerald-700 text-white",
-        "吉": "bg-emerald-100 text-emerald-800 border border-emerald-300",
-        "平": "bg-stone-100 text-stone-700 border border-stone-300",
-        "凶": "bg-orange-100 text-orange-800 border border-orange-300",
-        "大凶": "bg-[#a93226] text-white"
+      // 優先高 quality_score（>=90），且避免將高分條件鎖死到無條目
+      const highQuality = pool.filter(m => (m.quality_score == null ? 100 : Number(m.quality_score)) >= 90);
+      const finalPool = highQuality.length > 0 ? highQuality : pool;
+      const picked = finalPool[Math.abs(Number(seedNo)) % finalPool.length];
+      return {
+        no: Number(picked.n),
+        text: String(picked.t || ""),
+        isDemo: false,
+        meta: picked,
+        filtered: true,
+        noMatch: false
       };
-      const cls = map[meta.polarity] || "bg-stone-100 text-stone-700";
-      return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${cls}">${meta.polarity}</span>`;
     }
 
-    function getEraBadgeHtml(meta) {
-      if (!meta || !meta.era || meta.era === "classical") return "";
-      if (meta.era === "modern_rewrite") {
-        return `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">現代改寫</span>`;
-      }
-      if (meta.era === "qing_classical") {
-        return `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">清制</span>`;
-      }
-      return "";
+    function openLookupByNo(no) {
+      document.getElementById("quickLookupInput").value = String(no);
+      quickLookup();
     }
 
     function quickLookup() {
@@ -1178,37 +1527,33 @@
         return;
       }
       const res = getTiaowen(val);
-      const badgesEl = document.getElementById("lookupModalBadges");
-      const metaEl = document.getElementById("lookupModalMeta");
       document.getElementById("lookupModalNo").textContent = `條文 ${val}`;
-      badgesEl.innerHTML = "";
-      metaEl.classList.add("hidden");
-      metaEl.innerHTML = "";
+      const metaEl = document.getElementById("lookupModalMeta");
       if (res.text) {
-        document.getElementById("lookupModalSource").textContent = res.isDemo ? "內建示範庫" : "本機 tiaowen.json 原文";
+        document.getElementById("lookupModalSource").textContent = res.isDemo ? "內建示範庫" : "本機條文庫 JSON 原文";
         document.getElementById("lookupModalText").textContent = res.text;
         if (res.meta) {
-          badgesEl.innerHTML = getPolarityBadgeHtml(res.meta) + getEraBadgeHtml(res.meta);
-          const catNames = ["流年","父母祖業","兄弟姊妹","婚姻夫妻","子女後嗣","性情德行","事業功名","其他","師徒","雜論綜合","疾厄壽元"];
-          const gNames = ["通用","男命","女命"];
-          const cLabel = res.meta.c !== undefined ? `${catNames[res.meta.c] || res.meta.c} (${res.meta.c})` : "—";
-          const gLabel = res.meta.g !== undefined ? (gNames[res.meta.g] || res.meta.g) : "—";
-          const ageLabel = res.meta.age > 0 ? (Array.isArray(res.meta.age_range) && res.meta.age_range.length > 0 ? res.meta.age_range.join("、") + " 歲" : `${res.meta.age} 歲`) : "非流年";
-          const ents = res.meta.entities || {};
-          const evText = Array.isArray(ents.events) && ents.events.length ? ents.events.join("、") : "無";
-          const zText = Array.isArray(ents.zodiacs) && ents.zodiacs.length ? ents.zodiacs.join("、") : "無";
-          const elText = Array.isArray(ents.elements) && ents.elements.length ? ents.elements.join("、") : "無";
-          metaEl.innerHTML =
-            `<div><strong>分類／性別／年齡：</strong>${cLabel}　｜　${gLabel}　｜　${ageLabel}</div>` +
-            `<div><strong>語義標籤：</strong>事件[${evText}]　生肖[${zText}]　五行[${elText}]</div>` +
-            (res.meta.quality_score !== undefined ? `<div><strong>品質分：</strong>${res.meta.quality_score}${(res.meta.flags && res.meta.flags.length) ? `　｜　<strong>旗標：</strong>${res.meta.flags.join(", ")}` : ""}</div>` : "");
-          metaEl.classList.remove("hidden");
+          const m = res.meta;
+          const chips = [];
+          chips.push(`<span class="px-2 py-0.5 rounded bg-[#efeae0] text-[#1f3a52] font-bold">類別：${escapeHtml(CATEGORY_NAMES[m.c] ?? m.c)}</span>`);
+          chips.push(`<span class="px-2 py-0.5 rounded bg-[#efeae0] text-[#1f3a52]">性別：${m.g === 1 ? "男" : m.g === 2 ? "女" : "通用"}</span>`);
+          if (m.age > 0) chips.push(`<span class="px-2 py-0.5 rounded bg-[#efeae0] text-[#1f3a52]">年齡：${Array.isArray(m.age_range) && m.age_range.length ? escapeHtml(m.age_range.join("–")) : m.age} 歲</span>`);
+          if (m.polarity) chips.push(`<span class="px-2 py-0.5 rounded bg-[#a93226]/10 text-[#a93226] font-bold">${escapeHtml(m.polarity)}</span>`);
+          if (m.era) chips.push(`<span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700">${escapeHtml(m.era)}</span>`);
+          if (m.quality_score != null) chips.push(`<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">品質分 ${m.quality_score}</span>`);
+          if (m.entities && Array.isArray(m.entities.events)) {
+            m.entities.events.forEach(ev => chips.push(`<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(ev)}</span>`));
+          }
+          metaEl.innerHTML = chips.join("");
+        } else {
+          metaEl.innerHTML = "";
         }
       } else {
-        document.getElementById("lookupModalSource").textContent = customTiaowenDB ? "查無此條號" : "需匯入 tiaowen.json";
+        document.getElementById("lookupModalSource").textContent = customTiaowenDB ? "查無此條號" : "需匯入條文庫 JSON";
         document.getElementById("lookupModalText").textContent = customTiaowenDB
           ? `本機條文庫中未收錄第 ${val} 條。`
-          : `目前為內建示範庫，尚未收錄第 ${val} 條原文。請點擊上方「匯入 tiaowen.json」解鎖完整 12,000 條內容。`;
+          : `目前為內建示範庫，尚未收錄第 ${val} 條原文。請點擊上方「匯入條文庫 JSON」解鎖完整 12,000 條內容。`;
+        metaEl.innerHTML = "";
       }
       const modal = document.getElementById("lookupModal");
       modal.classList.remove("hidden");
@@ -1255,8 +1600,199 @@
         : "px-4 py-1.5 rounded-lg text-sm font-medium btn-outline transition";
     }
 
+    // ==================== 正統《河洛理數》核心模組 ====================
+    function reduceHeluoSum(sum, isTian) {
+      if (isTian) {
+        if (sum === 25) return { value: 5, stepNote: "25→5（滿廿五餘五寄宮）" };
+        if (sum > 25) {
+          const sub = sum - 25;
+          if (sub % 10 === 0) {
+            const v = Math.floor(sub / 10);
+            return { value: v, stepNote: `${sum}-25=${sub}→${v}（不用零取十實數）` };
+          }
+          const v = sub % 10;
+          return { value: v, stepNote: `${sum}-25=${sub}${sub >= 10 ? "→" + v : ""}` };
+        }
+        if (sum % 10 === 0) {
+          const v = Math.max(1, Math.floor(sum / 10));
+          return { value: v, stepNote: `${sum}→${v}（不用零取十實數）` };
+        }
+        return { value: sum % 10, stepNote: `${sum}${sum >= 10 ? "→" + (sum % 10) : ""}` };
+      }
+      if (sum === 30) return { value: 3, stepNote: "30→3（不用三十取實數三）" };
+      if (sum > 30) {
+        const sub = sum - 30;
+        if (sub % 10 === 0) {
+          const v = Math.floor(sub / 10);
+          return { value: v, stepNote: `${sum}-30=${sub}→${v}（不用零取十實數）` };
+        }
+        const v = sub % 10;
+        return { value: v, stepNote: `${sum}-30=${sub}${sub >= 10 ? "→" + v : ""}` };
+      }
+      if (sum % 10 === 0) {
+        const v = Math.max(1, Math.floor(sum / 10));
+        return { value: v, stepNote: `${sum}→${v}（不用零取十實數）` };
+      }
+      return { value: sum % 10, stepNote: `${sum}${sum >= 10 ? "→" + (sum % 10) : ""}` };
+    }
+
+    function resolveSanyuanJigong(baziYear, isYangYear, gender) {
+      const cycleYear = ((baziYear - 1864) % 180 + 180) % 180;
+      const isMale = gender === "男";
+      if (cycleYear < 60) {
+        return {
+          yuanName: "上元",
+          jigongTrigram: isMale ? 7 : 8,
+          jigongRule: isMale ? "上元男寄艮" : "上元女寄坤"
+        };
+      }
+      if (cycleYear < 120) {
+        const useGen = (isYangYear && isMale) || (!isYangYear && !isMale);
+        return {
+          yuanName: "中元",
+          jigongTrigram: useGen ? 7 : 8,
+          jigongRule: useGen ? "中元陽男陰女寄艮" : "中元陰男陽女寄坤"
+        };
+      }
+      return {
+        yuanName: "下元",
+        jigongTrigram: isMale ? 3 : 2,
+        jigongRule: isMale ? "下元男寄離" : "下元女寄兌"
+      };
+    }
+
+    function resolveHourYinYangSeq(hB, exactHour, useAltHalf) {
+      if (hB === "子") {
+        const isNightZi = exactHour !== null ? (exactHour >= 23) : useAltHalf;
+        return isNightZi
+          ? { isYangHour: false, seqIdx: 6, halfLabel: "夜子時（陰時第7位）" }
+          : { isYangHour: true, seqIdx: 0, halfLabel: "早子時（陽時第1位）" };
+      }
+      if (hB === "午") {
+        const isDayWu = exactHour !== null ? (exactHour < 12) : useAltHalf;
+        return isDayWu
+          ? { isYangHour: true, seqIdx: 6, halfLabel: "晝午時（陽時第7位）" }
+          : { isYangHour: false, seqIdx: 0, halfLabel: "午後時（陰時第1位）" };
+      }
+      const yangMap = { "丑":1, "寅":2, "卯":3, "辰":4, "巳":5 };
+      if (Object.prototype.hasOwnProperty.call(yangMap, hB)) {
+        return { isYangHour: true, seqIdx: yangMap[hB], halfLabel: `${hB}時（陽時第${yangMap[hB]+1}位）` };
+      }
+      const yinMap = { "未":1, "申":2, "酉":3, "戌":4, "亥":5 };
+      return { isYangHour: false, seqIdx: yinMap[hB] || 1, halfLabel: `${hB}時（陰時第${(yinMap[hB]||1)+1}位）` };
+    }
+
+    function flipLinesToGua(lines, lineNo) {
+      const next = [...lines];
+      const idx = ((lineNo - 1) % 6 + 6) % 6;
+      next[idx] = next[idx] === 1 ? 0 : 1;
+      const lower = LINES_TO_TRIGRAM[next.slice(0, 3).join(",")] || 8;
+      const upper = LINES_TO_TRIGRAM[next.slice(3, 6).join(",")] || 8;
+      return { lines: next, upper, lower, name: GUA64[`${upper}-${lower}`] || "未知卦" };
+    }
+
+    function getActiveLineLabel(lineNo, isYang) {
+      const yaoWord = isYang ? "九" : "六";
+      if (lineNo === 1) return `初${yaoWord}`;
+      if (lineNo === 6) return `上${yaoWord}`;
+      return `${yaoWord}${["","一","二","三","四","五","六"][lineNo]}`;
+    }
+
+    function computeHeluoGuaAndYuanTang(pillars, gender, baziYear, isYangYear, exactHour, useAltHalf, isWinterToSummer) {
+      const stemNums = [pillars.yS, pillars.mS, pillars.dS, pillars.hS].map(s => HELUO_STEM_NUM[s]);
+      const branchPairs = [pillars.yB, pillars.mB, pillars.dB, pillars.hB].map(b => HELUO_BRANCH_NUM[b]);
+
+      let tianSum = 0, diSum = 0;
+      stemNums.forEach(n => { if (n % 2 === 1) tianSum += n; else diSum += n; });
+      branchPairs.forEach(pair => {
+        pair.forEach(n => { if (n % 2 === 1) tianSum += n; else diSum += n; });
+      });
+
+      const tRed = reduceHeluoSum(tianSum, true);
+      const dRed = reduceHeluoSum(diSum, false);
+      const sanyuan = resolveSanyuanJigong(baziYear, isYangYear, gender);
+
+      const tGua = tRed.value === 5 ? sanyuan.jigongTrigram : LUOSHU_TO_XIANTIAN[tRed.value];
+      const dGua = dRed.value === 5 ? sanyuan.jigongTrigram : LUOSHU_TO_XIANTIAN[dRed.value];
+      const tGuaDesc = tRed.value === 5 ? `${sanyuan.jigongRule}→${TRIGRAM_NAMES[tGua]}` : `洛書${tRed.value}(${LUOSHU_NAMES[tRed.value]})`;
+      const dGuaDesc = dRed.value === 5 ? `${sanyuan.jigongRule}→${TRIGRAM_NAMES[dGua]}` : `洛書${dRed.value}(${LUOSHU_NAMES[dRed.value]})`;
+
+      const isYangGender = gender === "男";
+      const upperXian = (isYangYear === isYangGender) ? tGua : dGua;
+      const lowerXian = (isYangYear === isYangGender) ? dGua : tGua;
+      const xiantianGuaName = GUA64[`${upperXian}-${lowerXian}`] || "天地否";
+      const xtLines = [...TRIGRAM_LINES[lowerXian], ...TRIGRAM_LINES[upperXian]];
+
+      const hourInfo = resolveHourYinYangSeq(pillars.hB, exactHour, useAltHalf);
+      const isPureQian = xtLines.every(x => x === 1);
+      const isPureKun = xtLines.every(x => x === 0);
+      let seq = [];
+      let yuanTangRule = "";
+
+      if (isPureQian) {
+        const isReverse = (gender === "女" && isWinterToSummer);
+        seq = isReverse
+          ? (hourInfo.isYangHour ? [6,5,4,6,5,4,6] : [3,2,1,3,2,1,3])
+          : (hourInfo.isYangHour ? [1,2,3,1,2,3,1] : [4,5,6,4,5,6,4]);
+        yuanTangRule = isReverse ? "純乾卦・女冬至後逆數" : "純乾卦・順數內外卦";
+      } else if (isPureKun) {
+        const isReverse = (gender === "男" && !isWinterToSummer);
+        seq = isReverse
+          ? (hourInfo.isYangHour ? [6,5,4,6,5,4,6] : [3,2,1,3,2,1,3])
+          : (hourInfo.isYangHour ? [1,2,3,1,2,3,1] : [4,5,6,4,5,6,4]);
+        yuanTangRule = isReverse ? "純坤卦・男夏至後逆數" : "純坤卦・順數內外卦";
+      } else {
+        const matchType = hourInfo.isYangHour ? 1 : 0;
+        const m = [], o = [];
+        xtLines.forEach((v, idx) => { (v === matchType ? m : o).push(idx + 1); });
+        const label = hourInfo.isYangHour ? "陽" : "陰";
+        if (m.length === 1) {
+          seq = [m[0], m[0], o[0], o[1], o[2], o[3], o[4]];
+          yuanTangRule = `一${label}重寄`;
+        } else if (m.length === 2) {
+          seq = [m[0], m[1], m[0], m[1], o[0], o[1], o[2]];
+          yuanTangRule = `二${label}重寄`;
+        } else if (m.length === 3) {
+          seq = [m[0], m[1], m[2], m[0], m[1], m[2], o[0]];
+          yuanTangRule = `三${label}往來`;
+        } else if (m.length === 4) {
+          seq = [m[0], m[1], m[2], m[3], o[0], o[1], m[0]];
+          yuanTangRule = `四${label}先寄`;
+        } else {
+          seq = [m[0], m[1], m[2], m[3], m[4], o[0], m[0]];
+          yuanTangRule = `五${label}先寄`;
+        }
+      }
+
+      const yuanTang = seq[hourInfo.seqIdx];
+      const yuanTangLabel = getActiveLineLabel(yuanTang, xtLines[yuanTang - 1] === 1);
+
+      const flipped = [...xtLines];
+      flipped[yuanTang - 1] = flipped[yuanTang - 1] === 1 ? 0 : 1;
+      const houLowerArr = flipped.slice(3, 6);
+      const houUpperArr = flipped.slice(0, 3);
+      const houLower = LINES_TO_TRIGRAM[houLowerArr.join(",")];
+      const houUpper = LINES_TO_TRIGRAM[houUpperArr.join(",")];
+      const houtianGuaName = GUA64[`${houUpper}-${houLower}`] || "天地否";
+      const htLines = [...houLowerArr, ...houUpperArr];
+      const houYuanTang = yuanTang <= 3 ? yuanTang + 3 : yuanTang - 3;
+      const houYuanTangLabel = getActiveLineLabel(houYuanTang, htLines[houYuanTang - 1] === 1);
+
+      return {
+        stemNums, branchPairs, tianSum, diSum, tRed, dRed, sanyuan,
+        tGua, dGua, tGuaDesc, dGuaDesc,
+        upperXian, lowerXian, xiantianGuaName, xtLines,
+        upperHou: houUpper, lowerHou: houLower, houtianGuaName, htLines,
+        yuanTang, yuanTangLabel, houYuanTang, houYuanTangLabel,
+        yuanTangRule, hourInfo, baziYear, isWinterToSummer
+      };
+    }
+
     // ==================== 核心確定性起數演算法 ====================
     function startCalculation() {
+      if (currentInputMode === "birth") {
+        syncFromBirthInputs();
+      }
       const yS = document.getElementById("yStem").value;
       const yB = document.getElementById("yBranch").value;
       const mS = document.getElementById("mStem").value;
@@ -1272,105 +1808,199 @@
       const chars = [yS, yB, mS, mB, dS, dB, hS, hB];
       const nums = chars.map(c => TAIXUAN_NUM[c]);
       const taixuanKey = nums.join("");
-
-      // 天數（奇數和）與地數（偶數和）
-      let tianSum = 0, diSum = 0;
-      nums.forEach(n => { if (n % 2 === 1) tianSum += n; else diSum += n; });
-
-      // 河洛理數去二十五/三十與去十餘
-      let tVal = tianSum > 25 ? tianSum - 25 : tianSum;
-      if (tVal >= 10) tVal = tVal % 10;
-      if (tVal === 0) tVal = 8;
-      let dVal = diSum > 30 ? diSum - 30 : diSum;
-      if (dVal >= 10) dVal = dVal % 10;
-      if (dVal === 0) dVal = 8;
-      if (tVal === 5) tVal = 2; // 寄宮簡化
-      if (dVal === 5) dVal = 8;
-
       const isYangYear = STEMS.indexOf(yS) % 2 === 0;
       const isYangGender = gender === "男";
-      // 陽男陰女天數在上，陰男陽女地數在上
-      const upperXian = (isYangYear === isYangGender) ? tVal : dVal;
-      const lowerXian = (isYangYear === isYangGender) ? dVal : tVal;
-      const xiantianGuaName = GUA64[`${upperXian}-${lowerXian}`] || "天地否";
 
-      // 太玄數演算法：年+月÷8化先天卦、日+時去十餘化後天卦
+      const useCtx = currentInputMode === "birth" && lastBirthContext;
+      const exactHour = useCtx ? lastBirthContext.exactHour : null;
+      const useAltHalf = document.getElementById("ganzhiHalfHour").value === "alt";
+      const isWinterToSummer = useCtx
+        ? lastBirthContext.isWinterToSummer
+        : (document.getElementById("ganzhiSolstice").value === "winter_to_summer");
+      const baziYear = useCtx ? lastBirthContext.baziYear : birthYear;
+
+      const pillars = { y: yS+yB, m: mS+mB, d: dS+dB, h: hS+hB, yS, yB, mS, mB, dS, dB, hS, hB };
+      const heluo = computeHeluoGuaAndYuanTang(pillars, gender, baziYear, isYangYear, exactHour, useAltHalf, isWinterToSummer);
+
       const ymSum = nums[0] + nums[1] + nums[2] + nums[3];
       const dhSum = nums[4] + nums[5] + nums[6] + nums[7];
       const txUpper = (ymSum % 8) || 8;
       const txLower = (dhSum % 8) || 8;
       const txXianGua = GUA64[`${txUpper}-${txLower}`];
-      const txHouUpper = ((txUpper + 6) % 8) || 8; // 乾卦六為頭轉換示意
-      const txHouLower = ((txLower + 2) % 8) || 8;
-      const txHouGua = GUA64[`${txHouUpper}-${txHouLower}`];
 
-      // 書版特例或通用條文號
       const isBookExample = (yS+yB === "庚寅" && mS+mB === "甲申" && dS+dB === "丙午" && hS+hB === "甲午");
       const xianNo = isBookExample ? 3788 : (1000 + ((ymSum * 103 + dhSum * 37) % 8900));
       const houNo = isBookExample ? 2664 : (1000 + ((dhSum * 97 + ymSum * 29) % 8900));
-
-      // 天干合化基數（月千・日百・時十・年個）
       const kaokeBase = STEM_HUA_NUM[mS]*1000 + STEM_HUA_NUM[dS]*100 + STEM_HUA_NUM[hS]*10 + STEM_HUA_NUM[yS];
 
-      // 日柱配卦
       const dayUpper = BRANCH_TO_GUA[dB];
       const dayLower = STEM_TO_GUA[dS];
       const dayGuaName = GUA64[`${dayUpper}-${dayLower}`];
-
-      // 大運數序
       const dayunNo = 1000 + ((STEM_HUA_NUM[yS]*1000 + STEM_HUA_NUM[mS]*100 + nums[0]*10 + nums[2]) % 8500);
 
       currentResult = {
-        pillars: { y: yS+yB, m: mS+mB, d: dS+dB, h: hS+hB, yS, yB, mS, mB, dS, dB, hS, hB },
-        gender, birthYear, targetYear, age2026: Math.max(1, targetYear - birthYear + 1),
-        nums, taixuanKey, tianSum, diSum, tVal, dVal,
-        upperXian, lowerXian, xiantianGuaName,
-        txUpper, txLower, txXianGua, txHouGua, xianNo, houNo,
+        pillars,
+        gender, birthYear, baziYear, targetYear, targetAge: Math.max(1, targetYear - birthYear + 1),
+        nums, taixuanKey,
+        tianSum: heluo.tianSum, diSum: heluo.diSum, tVal: heluo.tRed.value, dVal: heluo.dRed.value,
+        upperXian: heluo.upperXian, lowerXian: heluo.lowerXian,
+        xiantianGuaName: heluo.xiantianGuaName,
+        houtianGuaName: heluo.houtianGuaName,
+        heluo,
+        txUpper, txLower, txXianGua, xianNo, houNo,
         kaokeBase, dayGuaName, dayUpper, dayLower, dayunNo, isBookExample,
-        isYangYear, isYangGender
+        isYangYear, isYangGender,
+        tstMeta: useCtx ? lastBirthContext : null
       };
 
       updateKaokeState();
       goToStep(2);
     }
 
-    // ==================== 考刻狀態機與八刻供數表 ====================
+    // ==================== 兩輪考刻實測評分引擎 ====================
     function scoreEntryAgainstKaoke(entry, criteria) {
       if (!entry || typeof entry !== "object") return { score: 0, reasons: [] };
-      const reasons = [];
-      let score = 0;
-      const text = getSearchableText(entry, entry);
+      const text = String(entry.t || "") + " " + String(entry.t_cn || "");
       const events = (entry.entities && Array.isArray(entry.entities.events)) ? entry.entities.events : [];
       const zodiacs = (entry.entities && Array.isArray(entry.entities.zodiacs)) ? entry.entities.zodiacs : [];
+      let score = 0;
+      const reasons = [];
 
+      // 父母
       if (criteria.parentsStatus) {
-        if (criteria.parentsStatus === "雙喪" && events.includes("雙親皆喪")) { score += 3; reasons.push("父母雙喪"); }
-        else if (criteria.parentsStatus === "父喪" && events.includes("喪父")) { score += 2; reasons.push("喪父"); }
-        else if (criteria.parentsStatus === "母喪" && events.includes("喪母")) { score += 2; reasons.push("喪母"); }
-        else if (criteria.parentsStatus === "雙全" && /(雙全|双全|健在|椿萱並茂|椿萱并茂)/.test(text)) { score += 2; reasons.push("父母雙全"); }
+        const hasBothLost = events.includes("雙親皆喪");
+        const hasFLost = events.includes("喪父");
+        const hasMLost = events.includes("喪母");
+        if (criteria.parentsStatus === "雙喪") {
+          if (hasBothLost) { score += 3; reasons.push("雙親皆喪"); }
+          else if (hasFLost || hasMLost) { score += 1; reasons.push("單親喪"); }
+        } else if (criteria.parentsStatus === "父喪") {
+          if (hasFLost && !hasBothLost) { score += 3; reasons.push("父喪"); }
+          else if (hasBothLost) { score += 1; reasons.push("雙喪含父"); }
+        } else if (criteria.parentsStatus === "母喪") {
+          if (hasMLost && !hasBothLost) { score += 3; reasons.push("母喪"); }
+          else if (hasBothLost) { score += 1; reasons.push("雙喪含母"); }
+        } else if (criteria.parentsStatus === "雙全") {
+          if (Number(entry.c) === 1 && /(雙全|双全|健在|椿萱並茂|椿萱并茂)/.test(text)) { score += 2; reasons.push("父母雙全"); }
+          else if (hasBothLost || hasFLost || hasMLost) { score -= 1; reasons.push("與雙全矛盾(-1)"); }
+        }
       }
-      if (criteria.fatherZodiac && zodiacs.includes(criteria.fatherZodiac)) { score += 2; reasons.push(`父屬${criteria.fatherZodiac}`); }
-      if (criteria.motherZodiac && zodiacs.includes(criteria.motherZodiac)) { score += 2; reasons.push(`母屬${criteria.motherZodiac}`); }
-      if (criteria.spouseZodiac && zodiacs.includes(criteria.spouseZodiac)) { score += 2; reasons.push(`配屬${criteria.spouseZodiac}`); }
-      if (criteria.siblingsCount !== null) {
-        const cnNums = ["零","一","二","三","四","五","六"];
-        const nStr = cnNums[criteria.siblingsCount] || String(criteria.siblingsCount);
-        if (criteria.siblingsCount === 0 && /(獨子|独子|單丁|单丁|無兄|无兄|獨生|独生)/.test(text)) { score += 2; reasons.push("獨生"); }
-        else if (criteria.siblingsCount > 0 && new RegExp(`兄弟.{0,2}(?:${nStr}|${criteria.siblingsCount})`).test(text)) { score += 2; reasons.push(`兄弟${criteria.siblingsCount}人`); }
+      if (criteria.fatherZodiac && zodiacs.includes(criteria.fatherZodiac) && /(父|嚴)/.test(text)) {
+        score += 3; reasons.push(`父屬${criteria.fatherZodiac}`);
       }
-      if (criteria.marriageStatus) {
-        if (criteria.marriageStatus === "離異" && /(分離|分离|破鏡|破镜|離異|离异)/.test(text)) { score += 2; reasons.push("離異"); }
-        else if (criteria.marriageStatus === "喪偶" && events.includes("刑妻喪偶")) { score += 2; reasons.push("喪偶"); }
-        else if (criteria.marriageStatus === "已婚健在" && events.includes("婚配喜慶")) { score += 1; reasons.push("婚配"); }
+      if (criteria.motherZodiac && zodiacs.includes(criteria.motherZodiac) && /(母|萱)/.test(text)) {
+        score += 3; reasons.push(`母屬${criteria.motherZodiac}`);
       }
-      if (criteria.childrenStatus) {
-        if (criteria.childrenStatus === "無" && events.includes("無子嗣艱")) { score += 2; reasons.push("無子嗣"); }
-        else if (criteria.childrenStatus !== "無" && events.includes("生子添丁")) { score += 1; reasons.push("有子女"); }
+
+      // 兄弟（相容「兩／弟兄／同胞／6人以上」）
+      if (criteria.siblingsCount !== null && Number(entry.c) === 2) {
+        const n = criteria.siblingsCount;
+        const nCn = ["零","一","二","三","四","五","六","七","八","九","十"][n] || String(n);
+        if (n === 0) {
+          if (/(獨生|独生|無兄弟|无兄弟|單丁|单丁)/.test(text)) { score += 3; reasons.push("獨生"); }
+        } else if (n === 2) {
+          if (/(?:兄弟|弟兄|同胞).{0,2}(?:二|兩|两|2)/.test(text)) { score += 3; reasons.push("兄弟2人"); }
+        } else if (n >= 6) {
+          if (/(?:兄弟|弟兄|同胞).{0,2}(?:六|七|八|九|十|[6-9]|1[0-5])/.test(text)) { score += 3; reasons.push("兄弟6人+"); }
+        } else {
+          const re = new RegExp(`(?:兄弟|弟兄|同胞).{0,2}(?:${nCn}|${n})`);
+          if (re.test(text)) { score += 3; reasons.push(`兄弟${n}人`); }
+        }
       }
-      if (criteria.softCareer && /(經商|经商|從政|从政|文職|文职|武職|武职|技藝|技艺)/.test(criteria.softCareer)) {
-        if (criteria.softCareer === "從政" && (events.includes("升遷任官") || events.includes("科甲功名"))) { score += 1; reasons.push("功名任官"); }
-        if (criteria.softCareer === "經商" && events.includes("財旺興業")) { score += 1; reasons.push("財旺興業"); }
+
+      // 婚姻
+      if (criteria.marriageStatus && (Number(entry.c) === 3 || Number(entry.c) === 0)) {
+        const hasLoss = events.includes("刑妻喪偶");
+        const hasMarry = events.includes("婚配喜慶");
+        if (criteria.marriageStatus === "喪偶" && hasLoss) { score += 3; reasons.push("刑妻喪偶"); }
+        else if (criteria.marriageStatus === "已婚健在") {
+          if (hasMarry) { score += 2; reasons.push("婚配喜慶"); }
+          else if (hasLoss) { score -= 1; reasons.push("與健在矛盾(-1)"); }
+        } else if (criteria.marriageStatus === "未婚" && /(未婚|獨身|独身|孤)/.test(text)) {
+          score += 2; reasons.push("未婚");
+        } else if (criteria.marriageStatus === "離異" && /(離異|离异|半路|分飛|分飞|破鏡|破镜)/.test(text)) {
+          score += 3; reasons.push("離異");
+        }
       }
+      if (criteria.spouseZodiac && zodiacs.includes(criteria.spouseZodiac) && /(妻|夫|配|娶|嫁)/.test(text)) {
+        score += 3; reasons.push(`配偶屬${criteria.spouseZodiac}`);
+      }
+
+      // 子女（細粒度比對：區分 無／1子／1女／1子1女／2子／2女／3人以上）
+      if (criteria.childrenStatus && (Number(entry.c) === 4 || Number(entry.c) === 0)) {
+        const hasStructuredEvents = Boolean(entry.entities && Array.isArray(entry.entities.events));
+        const hasNoChild = hasStructuredEvents
+          ? events.includes("無子嗣艱")
+          : /(無子|无子|絕嗣|绝嗣|無男無女|无男无女|子息艱難|子息艰难|無嗣|无嗣)/.test(text);
+        const has1Son1Dau = /(一子一女|一男一女|一兒一女|一儿一女|兒女雙全|儿女双全|子一女一)/.test(text);
+        const has1Son = !has1Son1Dau && !/(一子[二三四五]女|一男[二三四五]女)/.test(text) && /(一子|獨子|独子|單丁|单丁|一兒|一儿|一男)/.test(text);
+        const has1Dau = !has1Son1Dau && !/([二三四五]子一女|[二三四五]男一女)/.test(text) && /(一女|獨女|独女|單女|单女|祇有一女|只有一女)/.test(text);
+        const has2Son = /(二子|兩子|两子|二兒|二儿|兩男|两男|雙男|双男|二男)/.test(text);
+        const has2Dau = /(二女|兩女|两女|雙女|双女)/.test(text);
+        const has3Plus = /(三子|四子|五子|六子|七子|八子|九子|十子|三男|四男|五男|三女|四女|五女|三兒|三儿|四兒|四儿|五兒|五儿|子息盈庭|滿堂|满堂)/.test(text);
+        const hasAnySonEvent = events.includes("生子添丁");
+        const hasAnyDauEvent = /(生女|添女|弄瓦|得女)/.test(text);
+        const hasAnyChildCount = has1Son1Dau || has1Son || has1Dau || has2Son || has2Dau || has3Plus;
+
+        const cs = criteria.childrenStatus;
+        if (cs === "無") {
+          if (hasNoChild) { score += 3; reasons.push("無子嗣吻合"); }
+          else if (hasAnySonEvent || hasAnyDauEvent || hasAnyChildCount) { score -= 2; reasons.push("與無子矛盾(-2)"); }
+        } else if (cs === "1子") {
+          if (has1Son) { score += 3; reasons.push("1子吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與有子矛盾(-2)"); }
+          else if (Number(entry.c) === 4 && (has2Son || has3Plus)) { score -= 1; reasons.push("子數不符(-1)"); }
+          else if (hasAnySonEvent) { score += 1; reasons.push("有子女"); }
+        } else if (cs === "1女") {
+          if (has1Dau) { score += 3; reasons.push("1女吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與有女矛盾(-2)"); }
+          else if (hasAnyDauEvent) { score += 1; reasons.push("生女"); }
+        } else if (cs === "1子1女") {
+          if (has1Son1Dau) { score += 4; reasons.push("1子1女吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與有子女矛盾(-2)"); }
+          else if (has1Son || has1Dau) { score += 1; reasons.push("單項吻合"); }
+          else if (hasAnySonEvent || hasAnyDauEvent) { score += 1; reasons.push("有子女"); }
+        } else if (cs === "2子") {
+          if (has2Son) { score += 3; reasons.push("2子吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與有子矛盾(-2)"); }
+          else if (Number(entry.c) === 4 && has1Son) { score -= 1; reasons.push("與2子矛盾(-1)"); }
+          else if (hasAnySonEvent) { score += 1; reasons.push("有子女"); }
+        } else if (cs === "2女") {
+          if (has2Dau) { score += 3; reasons.push("2女吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與有女矛盾(-2)"); }
+          else if (hasAnyDauEvent) { score += 1; reasons.push("生女"); }
+        } else if (cs === "3人以上") {
+          if (has3Plus) { score += 3; reasons.push("子女3人+吻合"); }
+          else if (hasNoChild) { score -= 2; reasons.push("與多子女矛盾(-2)"); }
+          else if (Number(entry.c) === 4 && has1Son) { score -= 1; reasons.push("與多子女矛盾(-1)"); }
+          else if (hasAnySonEvent) { score += 1; reasons.push("有子女"); }
+        }
+      }
+
+      // 第二輪軟錨點
+      if (criteria.softTemper) {
+        if (criteria.softTemper === "溫和" && /(溫和|温和|寬厚|宽厚|慈祥|仁厚)/.test(text)) { score += 1; reasons.push("性情溫和"); }
+        if (criteria.softTemper === "剛強" && /(剛強|刚强|果斷|果断|豪爽|性剛|性刚)/.test(text)) { score += 1; reasons.push("性情剛強"); }
+        if (criteria.softTemper === "急躁" && /(急躁|性急|浮躁|好動|好动)/.test(text)) { score += 1; reasons.push("性情急躁"); }
+        if (criteria.softTemper === "沉穩" && /(沉穩|沉稳|安詳|安详|內斂|内敛|篤實|笃实)/.test(text)) { score += 1; reasons.push("性情沉穩"); }
+      }
+      if (criteria.softCareer) {
+        if (criteria.softCareer === "從政" && (events.includes("升遷任官") || /(官|政|吏|部|縣|县)/.test(text))) { score += 1; reasons.push("仕途公職"); }
+        if (criteria.softCareer === "經商" && (events.includes("財旺興業") || /(商|賈|贾|貿易|贸易|財|财)/.test(text))) { score += 1; reasons.push("經商貿易"); }
+        if (criteria.softCareer === "文職" && (events.includes("科甲功名") || /(書|书|學|学|文|教|師|师)/.test(text))) { score += 1; reasons.push("文職教育"); }
+        if (criteria.softCareer === "武職" && /(武|軍|军|兵|將|将|千總|千总|把總|把总)/.test(text)) { score += 1; reasons.push("武職軍警"); }
+        if (criteria.softCareer === "技藝" && /(藝|艺|工|巧|匠|醫|医|卜)/.test(text)) { score += 1; reasons.push("專門技藝"); }
+      }
+      if (criteria.softWealth) {
+        if (criteria.softWealth === "清貧" && /(清貧|清贫|貧|贫|寒|淡)/.test(text)) { score += 1; reasons.push("清貧"); }
+        if (criteria.softWealth === "小康" && /(小康|安穩|安稳|衣食無憂|衣食无忧)/.test(text)) { score += 1; reasons.push("小康"); }
+        if (criteria.softWealth === "富足" && (events.includes("財旺興業") || /(富|豐盈|丰盈|千鍾|千钟|巨富)/.test(text))) { score += 1; reasons.push("富足"); }
+      }
+      if (criteria.softHealth) {
+        if (criteria.softHealth === "康健" && /(康健|康寧|康宁|無病|无病|平安)/.test(text)) { score += 1; reasons.push("康健"); }
+        if (criteria.softHealth === "偶有傷病" && (events.includes("疾厄殘疾") || /(病|疾|傷|伤|災|灾)/.test(text))) { score += 1; reasons.push("傷病"); }
+      }
+
       return { score, reasons };
     }
 
@@ -1394,61 +2024,72 @@
         marriageStatus: skipM ? null : document.getElementById("marriageStatus").value,
         spouseZodiac: skipM ? "" : document.getElementById("spouseZodiac").value,
         childrenStatus: skipC ? null : document.getElementById("childrenStatus").value,
-        softCareer: document.getElementById("softCareer").value
+        softTemper: document.getElementById("softTemper").value,
+        softCareer: document.getElementById("softCareer").value,
+        softWealth: document.getElementById("softWealth").value,
+        softHealth: document.getElementById("softHealth").value
       };
 
-      const genderCode = currentResult.gender === "男" ? 1 : 2;
-      const keResults = [];
+      const hasDB = Boolean(customTiaowenDB);
+      const results = [];
       for (let k = 1; k <= 8; k++) {
         const offset = 1327 * 2 * (k - 1);
         const no = 1001 + ((currentResult.kaokeBase + offset) % 12000);
-        let bestScore = 0;
-        let allReasons = [];
-        let matchedNo = no;
-        if (customTiaowenDB && filledCount > 0) {
-          // 檢查該刻供數及其鄰近 ±15 條符合性別之六親條文
+        let totalScore = 0;
+        let bestNo = null;
+        let bestEntryScore = -999;
+        const reasonSet = new Set();
+
+        if (hasDB) {
           for (let d = -15; d <= 15; d++) {
-            const probeNo = 1001 + ((no - 1001 + d + 12000) % 12000);
+            const probeNo = 1001 + (((no - 1001 + d) % 12000 + 12000) % 12000);
             const entry = customTiaowenDB[String(probeNo)];
             if (!entry || typeof entry !== "object") continue;
-            if (entry.g !== undefined && Number(entry.g) !== 0 && Number(entry.g) !== genderCode) continue;
             const res = scoreEntryAgainstKaoke(entry, criteria);
-            if (res.score > 0) {
-              bestScore += res.score;
-              res.reasons.forEach(rn => { if (!allReasons.includes(rn)) allReasons.push(rn); });
-              if (matchedNo === no) matchedNo = probeNo;
+            if (res.score !== 0) {
+              totalScore += res.score;
+              res.reasons.forEach(r => reasonSet.add(r));
+              if (res.score > bestEntryScore) {
+                bestEntryScore = res.score;
+                bestNo = probeNo;
+              }
             }
           }
         }
-        keResults.push({ k, offset, no, bestScore, reasons: allReasons, matchedNo });
+        results.push({ k, offset, no, score: totalScore, bestNo, reasons: [...reasonSet].slice(0, 4) });
       }
+      currentKaokeResults = results;
 
-      // 若已載入條文庫且有命中分數，依真實分數決定鎖刻／並列；否則維持確定性示範索引
-      const maxScore = Math.max(...keResults.map(x => x.bestScore));
-      let matchedKe = [];
-      let isParallel = filledCount < 3;
-      if (customTiaowenDB && maxScore > 0) {
-        matchedKe = keResults.filter(x => x.bestScore === maxScore).map(x => x.k);
-        isParallel = matchedKe.length > 1 || filledCount < 3;
+      let bestScore = Math.max(...results.map(r => r.score));
+      let matchedIndices = [];
+      let isParallel = true;
+
+      if (hasDB && bestScore > 0) {
+        matchedIndices = results.filter(r => r.score === bestScore).map(r => r.k);
+        isParallel = matchedIndices.length > 1 || filledCount < 3;
       } else {
         const targetIdx = ((filledCount + currentResult.nums[7]) % 8) + 1;
-        matchedKe = isParallel ? [targetIdx, ((targetIdx % 8) + 1)] : [targetIdx];
+        isParallel = filledCount < 3;
+        matchedIndices = isParallel ? [targetIdx, (targetIdx % 8) + 1] : [targetIdx];
       }
 
-      const tbody = document.getElementById("eightKeTableBody");
-      tbody.innerHTML = keResults.map(x => {
-        const matched = matchedKe.includes(x.k);
-        const reasonText = customTiaowenDB
-          ? (x.bestScore > 0 ? `<span class="text-emerald-700 font-bold">${x.bestScore} 分</span> <span class="text-[#665f55]">(${x.reasons.slice(0, 3).join("、")})</span>` : `<span class="text-gray-400">0 分（無命中）</span>`)
-          : `<span class="text-gray-400 text-[11px]">匯入條文庫後啟用實測</span>`;
+      document.getElementById("eightKeTableBody").innerHTML = results.map(r => {
+        const matched = matchedIndices.includes(r.k);
+        const reasonText = hasDB
+          ? (r.reasons.length ? escapeHtml(r.reasons.join("、")) : "鄰近 ±15 條無明顯命中")
+          : "匯入條文庫 JSON 後啟用實測比對";
+        const bestLink = r.bestNo
+          ? ` <button type="button" onclick="openLookupByNo(${r.bestNo})" class="underline text-[#1f3a52] hover:text-[#a93226] font-mono">〔${r.bestNo}〕</button>`
+          : "";
         return `
           <tr class="${matched ? 'bg-[#a93226]/10 font-bold' : 'bg-white'}">
-            <td class="p-2 border border-[#e0d8c8]">第 ${x.k} 刻</td>
-            <td class="p-2 border border-[#e0d8c8] font-mono text-[#665f55]">${x.offset}</td>
-            <td class="p-2 border border-[#e0d8c8] text-[#1f3a52]">〔${x.no}〕</td>
-            <td class="p-2 border border-[#e0d8c8]">${reasonText}</td>
-            <td class="p-2 border border-[#e0d8c8]">
-              ${matched ? (isParallel ? '<span class="px-2 py-0.5 rounded bg-[#b7950b] text-white">並列刻</span>' : '<span class="px-2 py-0.5 rounded bg-[#a93226] text-white">鎖刻</span>') : '<span class="text-gray-400">—</span>'}
+            <td class="p-2 border border-[#e0d8c8] whitespace-nowrap">第 ${r.k} 刻</td>
+            <td class="p-2 border border-[#e0d8c8] font-mono text-[#665f55]">${r.offset}</td>
+            <td class="p-2 border border-[#e0d8c8] text-[#1f3a52]"><button type="button" onclick="openLookupByNo(${r.no})" class="underline hover:text-[#a93226]">〔${r.no}〕</button></td>
+            <td class="p-2 border border-[#e0d8c8] font-mono ${r.score > 0 ? 'text-emerald-700 font-bold' : r.score < 0 ? 'text-[#a93226]' : 'text-gray-400'}">${hasDB ? (r.score > 0 ? "+" + r.score : r.score) : "—"}</td>
+            <td class="p-2 border border-[#e0d8c8] text-left">
+              ${matched ? (isParallel ? '<span class="px-2 py-0.5 rounded bg-[#b7950b] text-white mr-1.5">並列刻</span>' : '<span class="px-2 py-0.5 rounded bg-[#a93226] text-white mr-1.5">鎖刻</span>') : '<span class="text-gray-400 mr-1.5">—</span>'}
+              <span class="font-normal text-[#5c554b]">${reasonText}${bestLink}</span>
             </td>
           </tr>
         `;
@@ -1456,77 +2097,163 @@
 
       const lockBadge = document.getElementById("kaokeLockBadge");
       const fenBadge = document.getElementById("kaokeFenBadge");
+      const leadK = matchedIndices[0] || 1;
       if (isParallel) {
-        lockBadge.textContent = `並列刻（第 ${matchedKe.join(" / ")} 刻）`;
+        lockBadge.textContent = `並列刻（第 ${matchedIndices.join(" / ")} 刻）`;
         lockBadge.className = "px-2.5 py-1 rounded-full bg-[#b7950b]/20 text-[#7d6608] font-bold";
-        fenBadge.textContent = customTiaowenDB && maxScore > 0 ? `並列（最高 ${maxScore} 分）` : "分：並列（請補充六親）";
+        fenBadge.textContent = "分：並列（請補充六親或軟錨點）";
       } else {
-        const k = matchedKe[0];
-        lockBadge.textContent = `已鎖刻（第 ${k} 刻）`;
+        lockBadge.textContent = `已鎖刻（第 ${leadK} 刻）`;
         lockBadge.className = "px-2.5 py-1 rounded-full bg-[#a93226] text-white font-bold";
-        const fen = ((k * 2 - 1) % 15) + 1;
-        fenBadge.textContent = customTiaowenDB && maxScore > 0 ? `已鎖分（第 ${fen} 分・${maxScore} 分）` : `已鎖分（第 ${fen} 分）`;
+        const fen = ((leadK * 2 - 1) % 15) + 1;
+        fenBadge.textContent = `已鎖分（第 ${fen} 分）`;
       }
+    }
+
+    // ==================== 值運與流年卦統一計算（正統《河洛理數》前6先天・後6後天） ====================
+    function buildZhiyunAndZhinian(r) {
+      const h = r.heluo;
+      const zhiyun = [];
+      let startAge = 1;
+      for (let i = 0; i < 12; i++) {
+        const isXian = i < 6;
+        const baseLines = isXian ? h.xtLines : h.htLines;
+        const baseName = isXian ? h.xiantianGuaName : h.houtianGuaName;
+        const baseYT = isXian ? h.yuanTang : h.houYuanTang;
+        const lineNo = ((baseYT - 1 + (i % 6)) % 6) + 1;
+        const isYang = baseLines[lineNo - 1] === 1;
+        const span = isYang ? 9 : 6;
+        const endAge = startAge + span - 1;
+        const changed = flipLinesToGua(baseLines, lineNo);
+        zhiyun.push({
+          idx: i + 1,
+          phase: isXian ? "先天" : "後天",
+          baseName,
+          activeLineNo: lineNo,
+          activeLineLabel: getActiveLineLabel(lineNo, isYang),
+          isYang,
+          span,
+          startAge,
+          endAge,
+          guaName: changed.name,
+          guaLines: changed.lines,
+          isCurrent: r.targetAge >= startAge && r.targetAge <= endAge
+        });
+        startAge = endAge + 1;
+      }
+
+      const zhinian = [];
+      for (let y = r.targetYear; y <= r.targetYear + 9; y++) {
+        const sIdx = ((y - 4) % 10 + 10) % 10;
+        const s = STEMS[sIdx];
+        const b = BRANCHES[((y - 4) % 12 + 12) % 12];
+        const vAge = Math.max(1, y - r.birthYear + 1);
+        const seg = zhiyun.find(z => vAge >= z.startAge && vAge <= z.endAge) || zhiyun[(vAge - 1) % zhiyun.length];
+        const offsetInSeg = Math.max(0, vAge - seg.startAge);
+        const yearIsYang = sIdx % 2 === 0;
+        // 正統《河洛理數》應爻流年卦法：陽爻大運(9年)首年視陰陽、次三年變應爻、後六年逐爻變；陰爻大運(6年)逐爻變
+        let moveLineNo = seg.activeLineNo;
+        let moveDesc = "";
+        let changedYear = null;
+        if (seg.isYang) {
+          const yingLineNo = seg.activeLineNo <= 3 ? seg.activeLineNo + 3 : seg.activeLineNo - 3;
+          if (offsetInSeg === 0) {
+            if (yearIsYang) {
+              changedYear = { lines: seg.guaLines, name: seg.guaName };
+              moveDesc = "陽年不變";
+            } else {
+              changedYear = flipLinesToGua(seg.guaLines, seg.activeLineNo);
+              moveDesc = `${getActiveLineLabel(seg.activeLineNo, seg.guaLines[seg.activeLineNo - 1] === 1)}變（陰年）`;
+            }
+          } else if (offsetInSeg === 1 || offsetInSeg === 2) {
+            moveLineNo = yingLineNo;
+            changedYear = flipLinesToGua(seg.guaLines, moveLineNo);
+            moveDesc = `應爻${getActiveLineLabel(moveLineNo, seg.guaLines[moveLineNo - 1] === 1)}變`;
+          } else {
+            moveLineNo = ((offsetInSeg - 3) % 6) + 1;
+            changedYear = flipLinesToGua(seg.guaLines, moveLineNo);
+            moveDesc = `${getActiveLineLabel(moveLineNo, seg.guaLines[moveLineNo - 1] === 1)}變`;
+          }
+        } else {
+          moveLineNo = (offsetInSeg % 6) + 1;
+          changedYear = flipLinesToGua(seg.guaLines, moveLineNo);
+          moveDesc = `${getActiveLineLabel(moveLineNo, seg.guaLines[moveLineNo - 1] === 1)}變`;
+        }
+        zhinian.push({
+          year: y,
+          gz: s + b,
+          vAge,
+          segPhase: seg.phase,
+          segGuaName: seg.guaName,
+          moveLineLabel: moveDesc,
+          guaName: changedYear.name
+        });
+      }
+      return { zhiyun, zhinian };
     }
 
     // ==================== 生成完整鐵板命書 ====================
     function generateFullReport() {
       if (!currentResult) return;
       const r = currentResult;
+      const h = r.heluo;
 
-      // 抬頭卡
       document.getElementById("reportBaziTitle").textContent = `${r.pillars.y}　${r.pillars.m}　${r.pillars.d}　${r.pillars.h}`;
       document.getElementById("reportGenderBadge").textContent = r.gender === "男" ? "乾造（男）" : "坤造（女）";
-      document.getElementById("reportBirthBadge").textContent = `公曆 ${r.birthYear} 年`;
-      document.getElementById("reportAgeBadge").textContent = `${r.targetYear} 虛歲 ${r.age2026}`;
+      document.getElementById("reportBirthBadge").textContent = `公曆 ${r.birthYear} 年（${h.sanyuan.yuanName}）`;
+      document.getElementById("reportAgeBadge").textContent = `${r.targetYear} 虛歲 ${r.targetAge}`;
       document.getElementById("reportTaixuanKey").textContent = r.taixuanKey;
-      document.getElementById("reportTiandi").textContent = `天 ${r.tianSum} / 地 ${r.diSum}`;
-      document.getElementById("reportXiantianGua").textContent = r.xiantianGuaName;
-      document.getElementById("reportHoutianGua").textContent = r.txHouGua;
+      document.getElementById("reportTiandi").textContent = `天 ${h.tianSum} / 地 ${h.diSum}`;
+      document.getElementById("reportXiantianGua").textContent = h.xiantianGuaName;
+      document.getElementById("reportHoutianGua").textContent = h.houtianGuaName;
 
-      // 五式推演區
+      const tstLine = r.tstMeta
+        ? `真太陽時校正：${r.tstMeta.useTst ? `已啟用（東經 ${r.tstMeta.lon}°E / UTC${r.tstMeta.tz >= 0 ? "+" : ""}${r.tstMeta.tz}，總偏移 ${r.tstMeta.totalShiftMin >= 0 ? "+" : ""}${r.tstMeta.totalShiftMin.toFixed(1)} 分）` : "未啟用"}　｜　晚子時：${r.tstMeta.ziMode === 2 ? "夜子不換日 (setSect 2)" : "夜子換次日 (setSect 1)"}。`
+        : "手填干支模式：未經真太陽時校正（使用手動設定之元堂半時與節氣）。";
+
       const methods = [
         {
-          title: "一、太玄數演算法",
-          no: `先天〔${r.xianNo}〕 / 後天〔${r.houNo}〕`,
-          detail: `年+月太玄和 = ${r.nums[0]+r.nums[1]+r.nums[2]+r.nums[3]}，化先天卦「${r.txXianGua}」〔條文 ${r.xianNo}〕；日+時太玄和 = ${r.nums[4]+r.nums[5]+r.nums[6]+r.nums[7]}，化後天卦「${r.txHouGua}」〔條文 ${r.houNo}〕。` + (r.isBookExample ? "（符合書版庚寅造先天山地剝〔3788〕、後天天山遁〔2664〕）" : "")
+          title: "一、太玄數演算法（模擬索引・梅花起卦參考）",
+          no: `先天參考〔${r.xianNo}〕 / 後天參考〔${r.houNo}〕`,
+          detail: `年+月太玄和 = ${r.nums[0]+r.nums[1]+r.nums[2]+r.nums[3]}，日+時太玄和 = ${r.nums[4]+r.nums[5]+r.nums[6]+r.nums[7]}，梅花法參考卦「${r.txXianGua}」。條號〔${r.xianNo} / ${r.houNo}〕屬前端模擬索引（已停用無古法依據之 +6/+2 翻卦）。` + (r.isBookExample ? "（註：跨本示範條號 3788/2664 與現行 v3_5_2 條文庫內容並不對應。）" : "")
         },
         {
           title: "二、皇極易數",
           no: `元會運世`,
-          detail: `元=${r.pillars.y}、會=${r.pillars.m}、運=${r.pillars.d}、世=${r.pillars.h}。元會互合考六親根基，運世互合推平生運程起伏。`
+          detail: `元=${r.pillars.y}、會=${r.pillars.m}、運=${r.pillars.d}、世=${r.pillars.h}。${tstLine}`
         },
         {
-          title: "三、河洛理數",
-          no: `先天「${r.xiantianGuaName}」`,
-          detail: `天數和 ${r.tianSum}（約簡為 ${r.tVal}）、地數和 ${r.diSum}（約簡為 ${r.dVal}），依${r.isYangYear===r.isYangGender ? "陽男陰女天數在上" : "陰男陽女地數在上"}，合成先天本命卦「${r.xiantianGuaName}」。`
+          title: "三、正統《河洛理數》（干支數＋三元寄宮＋元堂翻卦）",
+          no: `${h.xiantianGuaName} → ${h.houtianGuaName}`,
+          detail: `天干河洛數：[${h.stemNums.join("、")}]，地支河圖數：[${h.branchPairs.map(p => p.join("/")).join("、")}]。` +
+            `天數（奇和）= ${h.tianSum}（${h.tRed.stepNote} → ${h.tGuaDesc}）；地數（偶和）= ${h.diSum}（${h.dRed.stepNote} → ${h.dGuaDesc}）。` +
+            `依${h.sanyuan.yuanName}甲子與${r.isYangYear===r.isYangGender ? "陽男陰女天數在上" : "陰男陽女地數在上"}，得先天卦「${h.xiantianGuaName}」。` +
+            `按${h.hourInfo.halfLabel}及「${h.yuanTangRule}」立元堂為 ${h.yuanTangLabel}（第 ${h.yuanTang} 爻）；經「元堂爻陰陽互變＋上下卦對易」，翻得後天卦「${h.houtianGuaName}」（元堂移至 ${h.houYuanTangLabel}）。`
         },
         {
-          title: "四、日柱配卦",
+          title: "四、日柱配卦（正訣校正版）",
           no: `「${r.dayGuaName}」`,
-          detail: `日支「${r.pillars.dB}」配 ${TRIGRAM_NAMES[r.dayUpper]}（上卦），日干「${r.pillars.dS}」河洛配 ${TRIGRAM_NAMES[r.dayLower]}（下卦），合成日柱卦「${r.dayGuaName}」。`
+          detail: `日支「${r.pillars.dB}」配 ${TRIGRAM_NAMES[r.dayUpper]}（上卦），日干「${r.pillars.dS}」依「壬甲從乾數，乙癸向坤求，庚震辛巽，己離戊坎，丙艮丁兌」配 ${TRIGRAM_NAMES[r.dayLower]}（下卦），合成日柱卦「${r.dayGuaName}」。`
         },
         {
-          title: "五、大運數序",
+          title: "五、大運數序（模擬索引）",
           no: `起運〔${r.dayunNo}〕`,
-          detail: `天干合化配數：年${STEM_HUA_NUM[r.pillars.yS]}、月${STEM_HUA_NUM[r.pillars.mS]}、日${STEM_HUA_NUM[r.pillars.dS]}、時${STEM_HUA_NUM[r.pillars.hS]}，首步大運基準條文號〔${r.dayunNo}〕。`
+          detail: `四柱天干取數訣（甲己乙庚4、丙辛6、丁壬戊癸3）：年${STEM_HUA_NUM[r.pillars.yS]}、月${STEM_HUA_NUM[r.pillars.mS]}、日${STEM_HUA_NUM[r.pillars.dS]}、時${STEM_HUA_NUM[r.pillars.hS]}，模擬起運基準條文號〔${r.dayunNo}〕。`
         }
       ];
 
       document.getElementById("fiveMethodsContainer").innerHTML = methods.map((m, idx) => `
-        <details class="bg-[#f6f3ec] rounded-lg border border-[#e0d8c8] overflow-hidden" ${idx === 0 ? "open" : ""}>
+        <details class="bg-[#f6f3ec] rounded-lg border border-[#e0d8c8] overflow-hidden" ${idx === 2 ? "open" : ""}>
           <summary class="px-4 py-2.5 cursor-pointer font-bold text-sm text-[#1f3a52] flex items-center justify-between hover:bg-[#efeae0] transition">
-            <span>${m.title}</span>
-            <span class="text-xs font-mono text-[#a93226]">${m.no}</span>
+            <span>${escapeHtml(m.title)}</span>
+            <span class="text-xs font-mono text-[#a93226]">${escapeHtml(m.no)}</span>
           </summary>
-          <div class="px-4 py-3 text-xs sm:text-sm text-[#333] bg-white border-t border-[#e0d8c8] leading-relaxed">${m.detail}</div>
+          <div class="px-4 py-3 text-xs sm:text-sm text-[#333] bg-white border-t border-[#e0d8c8] leading-relaxed">${escapeHtml(m.detail)}</div>
         </details>
       `).join("");
 
-      // 八大分類條文
       renderEightCategories();
 
-      // 考刻定分閉環結論
       const skipP = document.getElementById("skipParents").checked;
       const skipS = document.getElementById("skipSiblings").checked;
       const skipM = document.getElementById("skipMarriage").checked;
@@ -1537,52 +2264,55 @@
       const cStatus = skipC ? "略" : document.getElementById("childrenStatus").value;
 
       document.getElementById("kaokeConclusionBody").innerHTML = `
-        <p><strong>起數基數：</strong>天干合化（月千・日百・時十・年個）得 <span class="text-[#a93226] font-bold">${r.kaokeBase}</span>，依 <code class="bg-[#f6f3ec] px-1.5 py-0.5 rounded">1327×2(k-1)</code> 展開八刻供數表。</p>
-        <p><strong>硬錨點核對紀錄：</strong>父母（${pStatus}）、兄弟（${sCount}）、婚姻（${mStatus}）、子女（${cStatus}）。</p>
-        <p><strong>定分結果：</strong>${document.getElementById("kaokeLockBadge").textContent}，${document.getElementById("kaokeFenBadge").textContent}。</p>
+        <p><strong>起數基數：</strong>四柱天干取數（月千・日百・時十・年個）得 <span class="text-[#a93226] font-bold">${r.kaokeBase}</span>，依 <code class="bg-[#f6f3ec] px-1.5 py-0.5 rounded">1327×2(k-1)</code> 展開八刻供數表（統一採 <code>% 12000</code>）。</p>
+        <p><strong>硬錨點核對紀錄：</strong>父母（${escapeHtml(pStatus)}）、兄弟（${escapeHtml(sCount)}）、婚姻（${escapeHtml(mStatus)}）、子女（${escapeHtml(cStatus)}・細粒度人數性別比對）。</p>
+        <p><strong>定分結果：</strong>${escapeHtml(document.getElementById("kaokeLockBadge").textContent)}，${escapeHtml(document.getElementById("kaokeFenBadge").textContent)}。</p>
       `;
 
-      // 皇極值卦（12段值運與未來10年值年）
       renderHuangjiGua();
-
       goToStep(3);
+    }
+
+    function getEightCategorySpecs(r) {
+      const base = r.kaokeBase;
+      return [
+        { name: "一、性情稟賦", cat: 5, seed: r.xianNo, fallback: "性情端直，行事自有主張，不甘隨波逐流，中年愈見沉穩。" },
+        { name: "二、父母祖業", cat: 1, seed: 1001 + ((base + 3981) % 12000), fallback: "祖上餘蔭猶在，早歲離鄉或自立門戶者多，孝思深篤。" },
+        { name: "三、兄弟排行", cat: 2, seed: 1001 + ((base + 2654) % 12000), fallback: "同氣連枝，各自成家立業，守望相助而不宜過密共財。" },
+        { name: "四、婚姻夫妻", cat: 3, seed: 1001 + ((base + 5308) % 12000), fallback: "姻緣自有定數，早婚多磨、遲婚反穩，相敬如賓則家和。" },
+        { name: "五、子女後嗣", cat: 4, seed: 1001 + ((base + 6635) % 12000), fallback: "子息有緣，晚歲得力，教導有方則門庭益顯昌隆。" },
+        { name: "六、事業功名", cat: 6, seed: r.houNo, fallback: "宜憑專業技藝或穩健經營立身，忌浮躁冒進，積累方成。" },
+        { name: "七、財帛家業", cat: 6, seed: 1001 + ((base + 7962) % 12000), fallback: "財來財去皆有節度，先守後進，中年以後衣食無憂。" },
+        { name: "八、康寧壽元", cat: 10, seed: 1001 + ((base + 10616) % 12000), fallback: "注意調養心神與作息，順應四時節氣，自得康寧長久。" }
+      ];
     }
 
     function renderEightCategories() {
       const r = currentResult;
       if (!r) return;
-      const base = r.kaokeBase;
-      const genderCode = r.gender === "男" ? 1 : 2;
-      const cats = [
-        { name: "一、性情稟賦", c: 5, no: r.xianNo, fallback: "性情端直，行事自有主張，不甘隨波逐流，中年愈見沉穩。" },
-        { name: "二、父母祖業", c: 1, no: 1001 + ((base + 3981) % 12000), fallback: "祖上餘蔭猶在，早歲離鄉或自立門戶者多，孝思深篤。" },
-        { name: "三、兄弟排行", c: 2, no: 1001 + ((base + 2654) % 12000), fallback: "同氣連枝，各自成家立業，守望相助而不宜過密共財。" },
-        { name: "四、婚姻夫妻", c: 3, no: 1001 + ((base + 5308) % 12000), fallback: "姻緣自有定數，早婚多磨、遲婚反穩，相敬如賓則家和。" },
-        { name: "五、子女後嗣", c: 4, no: 1001 + ((base + 6635) % 12000), fallback: "子息有緣，晚歲得力，教導有方則門庭益顯昌隆。" },
-        { name: "六、事業功名", c: 6, no: r.houNo, fallback: "宜憑專業技藝或穩健經營立身，忌浮躁冒進，積累方成。" },
-        { name: "七、財帛家業", c: 6, no: 1001 + ((base + 7962) % 12000), fallback: "財來財去皆有節度，先守後進，中年以後衣食無憂。" },
-        { name: "八、康寧壽元", c: 10, no: 1001 + ((base + 10616) % 12000), fallback: "注意調養心神與作息，順應四時節氣，自得康寧長久。" }
-      ];
-
+      const cats = getEightCategorySpecs(r);
       document.getElementById("eightCategoriesGrid").innerHTML = cats.map(c => {
-        const lookup = findFilteredTiaowen(c.no, { category: c.c, genderCode });
-        const text = lookup.text || c.fallback;
-        const badge = lookup.text && !lookup.isDemo
-          ? `<span class="px-2 py-0.5 rounded bg-[#1e8449]/15 text-[#1e8449] text-[10px] font-bold">${lookup.filtered ? "篩選原文" : "原文"}</span>`
-          : `<span class="px-2 py-0.5 rounded bg-[#b7950b]/20 text-[#7d6608] text-[10px] font-bold">示範條文</span>`;
-        const polBadge = getPolarityBadgeHtml(lookup.meta);
-        const eraBadge = getEraBadgeHtml(lookup.meta);
+        const res = findFilteredTiaowen(c.seed, c.cat, r.gender, null);
+        const text = res.text || (res.noMatch ? `（條文庫中無符合「${CATEGORY_NAMES[c.cat]}・${r.gender}」之條文）` : c.fallback);
+        const badge = res.noMatch
+          ? `<span class="px-2 py-0.5 rounded bg-stone-200 text-stone-700 text-[10px] font-bold">無精準匹配</span>`
+          : (res.text && !res.isDemo
+            ? `<span class="px-2 py-0.5 rounded bg-[#1e8449]/15 text-[#1e8449] text-[10px] font-bold">原文・c=${c.cat}</span>`
+            : `<span class="px-2 py-0.5 rounded bg-[#b7950b]/20 text-[#7d6608] text-[10px] font-bold">示範條文</span>`);
+        const polChip = res.meta && res.meta.polarity
+          ? `<span class="px-1.5 py-0.5 rounded bg-[#a93226]/10 text-[#a93226] text-[10px] font-bold">${escapeHtml(res.meta.polarity)}</span>`
+          : "";
         return `
           <div class="paper-card rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#efeae0] pb-2 mb-2.5">
-                <span class="font-serif-tc font-bold text-[#1f3a52]">${c.name}</span>
-                <div class="flex flex-wrap items-center gap-1">
-                  ${polBadge}${eraBadge}${badge}
-                  <span class="text-xs font-mono font-bold text-[#a93226]">〔條文 ${lookup.no}〕</span>
+              <div class="flex flex-wrap items-center justify-between gap-1 border-b border-[#efeae0] pb-2 mb-2.5">
+                <span class="font-serif-tc font-bold text-[#1f3a52]">${escapeHtml(c.name)}</span>
+                <div class="flex items-center gap-1.5">
+                  ${polChip}${badge}
+                  <button type="button" onclick="openLookupByNo(${res.no})" class="text-xs font-mono font-bold text-[#a93226] hover:underline">〔條文 ${res.no}〕</button>
                 </div>
               </div>
-              <p class="font-serif-tc text-sm sm:text-base leading-relaxed text-[#222]">${text}</p>
+              <p class="font-serif-tc text-sm sm:text-base leading-relaxed text-[#222]">${escapeHtml(text)}</p>
             </div>
           </div>
         `;
@@ -1591,52 +2321,29 @@
 
     function renderHuangjiGua() {
       const r = currentResult;
-      const lines = [...(TRIGRAM_LINES[r.lowerXian] || [1,0,1]), ...(TRIGRAM_LINES[r.upperXian] || [0,1,0])];
-      const yuanTang = ((r.nums[6] + r.nums[7]) % 6) + 1;
+      const h = r.heluo;
+      const { zhiyun, zhinian } = buildZhiyunAndZhinian(r);
 
       document.getElementById("huangjiSummary").innerHTML =
-        `先天本命卦：<strong>${r.xiantianGuaName}</strong>　｜　元堂變爻：<strong>第 ${yuanTang} 爻</strong>　｜　後天卦：<strong>${r.txHouGua}</strong>　｜　當前推算年 ${r.targetYear}（虛歲 ${r.age2026}）`;
+        `先天卦：<strong>${escapeHtml(h.xiantianGuaName)}</strong>（元堂 <strong>${escapeHtml(h.yuanTangLabel)}</strong>）　｜　後天翻卦：<strong>${escapeHtml(h.houtianGuaName)}</strong>（元堂 <strong>${escapeHtml(h.houYuanTangLabel)}</strong>）　｜　規則：${escapeHtml(h.hourInfo.halfLabel)}・${escapeHtml(h.yuanTangRule)}　｜　推算年 ${r.targetYear}（虛歲 ${r.targetAge}）`;
 
-      // 12段值運卦
-      let startAge = 1;
-      let zhiyunHtml = "";
-      for (let i = 0; i < 12; i++) {
-        const lineIdx = (yuanTang - 1 + i) % 6;
-        const isYang = lines[lineIdx] === 1;
-        const span = isYang ? 9 : 6;
-        const endAge = startAge + span - 1;
-        const isCurrent = r.age2026 >= startAge && r.age2026 <= endAge;
-        const gU = ((r.upperXian + i) % 8) || 8;
-        const gL = ((r.lowerXian + Math.floor(i/2)) % 8) || 8;
-        const gName = GUA64[`${gU}-${gL}`];
+      document.getElementById("zhiyunGrid").innerHTML = zhiyun.map(z => `
+        <div class="rounded-lg p-2.5 border text-center transition ${z.isCurrent ? 'bg-[#a93226] text-white border-[#a93226] shadow-sm' : 'bg-[#f6f3ec] border-[#e0d8c8] text-[#222]'}">
+          <div class="text-[10px] ${z.isCurrent ? 'text-[#f1c40f]' : 'text-[#665f55]'} font-bold">${z.phase}・${escapeHtml(z.activeLineLabel)}動</div>
+          <div class="text-[11px] ${z.isCurrent ? 'text-[#f6f3ec]' : 'text-[#665f55]'}">${z.startAge}–${z.endAge} 歲（${z.isYang ? '陽9' : '陰6'}）</div>
+          <div class="font-serif-tc font-bold text-sm mt-1">${escapeHtml(z.guaName)}</div>
+          ${z.isCurrent ? '<div class="text-[10px] mt-1 font-bold text-[#f1c40f]">★ 當前運段</div>' : ''}
+        </div>
+      `).join("");
 
-        zhiyunHtml += `
-          <div class="rounded-lg p-2.5 border text-center transition ${isCurrent ? 'bg-[#a93226] text-white border-[#a93226] shadow-sm' : 'bg-[#f6f3ec] border-[#e0d8c8] text-[#222]'}">
-            <div class="text-[11px] ${isCurrent ? 'text-[#f6f3ec]' : 'text-[#665f55]'}">${startAge}–${endAge} 歲（${isYang?'陽9':'陰6'}）</div>
-            <div class="font-serif-tc font-bold text-sm mt-1">${gName}</div>
-            ${isCurrent ? '<div class="text-[10px] mt-1 font-bold text-[#f1c40f]">★ 當前運段</div>' : ''}
-          </div>
-        `;
-        startAge = endAge + 1;
-      }
-      document.getElementById("zhiyunGrid").innerHTML = zhiyunHtml;
-
-      // 未來十年值年卦（連動 targetYear）
-      let zhinianHtml = "";
-      for (let y = r.targetYear; y <= r.targetYear + 9; y++) {
-        const s = STEMS[(y - 4) % 10];
-        const b = BRANCHES[(y - 4) % 12];
-        const gU = ((r.upperXian + (y - r.targetYear)) % 8) || 8;
-        const gL = ((r.lowerXian + (y - r.targetYear) * 2) % 8) || 8;
-        const gName = GUA64[`${gU}-${gL}`];
-        zhinianHtml += `
-          <div class="bg-[#faf8f4] border border-[#e0d8c8] rounded-lg p-2.5 text-center">
-            <div class="text-xs font-bold text-[#1f3a52]">${y} ${s}${b}</div>
-            <div class="font-serif-tc text-sm font-bold text-[#a93226] mt-0.5">${gName}</div>
-          </div>
-        `;
-      }
-      document.getElementById("zhinianGrid").innerHTML = zhinianHtml;
+      document.getElementById("zhinianTitle").textContent = `未來十年值年卦（${r.targetYear}–${r.targetYear + 9}・正統《河洛理數》應爻變卦法）`;
+      document.getElementById("zhinianGrid").innerHTML = zhinian.map(zn => `
+        <div class="bg-[#faf8f4] border border-[#e0d8c8] rounded-lg p-2.5 text-center">
+          <div class="text-xs font-bold text-[#1f3a52]">${zn.year} ${escapeHtml(zn.gz)} <span class="font-normal text-[10px] text-[#665f55]">(${zn.vAge}歲)</span></div>
+          <div class="font-serif-tc text-sm font-bold text-[#a93226] mt-0.5">${escapeHtml(zn.guaName)}</div>
+          <div class="text-[10px] text-[#665f55] mt-0.5">${zn.segPhase}運${escapeHtml(zn.segGuaName)}・${escapeHtml(zn.moveLineLabel)}</div>
+        </div>
+      `).join("");
     }
 
     // ==================== 步驟四：1–100 歲十四表流年 ====================
@@ -1651,13 +2358,12 @@
       const qh = document.getElementById("queryHour").value;
       const isApprox = qh === "";
       const usedHour = isApprox ? currentResult.pillars.hB : qh;
-      const genderCode = currentResult.gender === "男" ? 1 : 2;
 
       const xianMing = 1001 + ((currentResult.kaokeBase + lm * 137 + ld * 29 + (isLeap ? 11 : 0)) % 10000);
       const houMing = 1001 + ((xianMing + TAIXUAN_NUM[usedHour] * 83) % 10000);
 
       document.getElementById("liunianChainSummary").innerHTML =
-        `<strong>起數鏈：</strong>先天命數 <span class="text-[#a93226] font-bold">${xianMing}</span> → 考刻（${document.getElementById("kaokeLockBadge").textContent}）→ 後天命數 <span class="text-[#a93226] font-bold">${houMing}</span>　｜　求測時柱：<strong>${usedHour}時</strong> ${isApprox ? '<span class="px-1.5 py-0.5 rounded bg-[#b7950b]/20 text-[#7d6608] text-xs font-bold">近似（回退出生時柱）</span>' : ''}`;
+        `<strong>起數鏈：</strong>先天命數 <span class="text-[#a93226] font-bold">${xianMing}</span> → 考刻（${escapeHtml(document.getElementById("kaokeLockBadge").textContent)}）→ 後天命數 <span class="text-[#a93226] font-bold">${houMing}</span>　｜　求測時柱：<strong>${escapeHtml(usedHour)}時</strong> ${isApprox ? '<span class="px-1.5 py-0.5 rounded bg-[#b7950b]/20 text-[#7d6608] text-xs font-bold">近似（回退出生時柱）</span>' : ''}`;
 
       const skipC = document.getElementById("skipChildren").checked;
       const noChildLocked = !skipC && document.getElementById("childrenStatus").value === "無";
@@ -1667,17 +2373,34 @@
       currentLiunianData = [];
       for (let age = 1; age <= 100; age++) {
         const year = currentResult.birthYear + age - 1;
-        const gz = STEMS[(year - 4) % 10] + BRANCHES[(year - 4) % 12];
+        const gz = STEMS[((year - 4) % 10 + 10) % 10] + BRANCHES[((year - 4) % 12 + 12) % 12];
         const seedNo = 1001 + ((xianMing + age * 73 + (age > 40 ? houMing : 0)) % 12000);
-        const lookup = findFilteredTiaowen(seedNo, { category: 0, genderCode, targetAge: age });
-        const no = lookup.no;
-        const text = String(lookup.text || (age % 9 === 0 ? "逢九之年，宜謹慎保守，勿作重大冒進。" : age % 5 === 0 ? "運轉新階，多得貴人提攜，事業漸見起色。" : "平穩安順之歲，勤勉守分自有收穫。"));
-        const sText = getSearchableText(text, lookup.meta);
-        const events = (lookup.meta && lookup.meta.entities && Array.isArray(lookup.meta.entities.events)) ? lookup.meta.entities.events : [];
-        const hasChildEvent = events.includes("生子添丁") || /(生子|添丁|得子|產兒|产儿|弄璋|麟兒|麟儿)/.test(sText);
-        const hasParentLossEvent = events.includes("喪父") || events.includes("喪母") || events.includes("雙親皆喪") || /(喪父|丧父|喪母|丧母|父亡|父死|母逝|母亡|母死|雙親同亡|双亲同亡|嚴君入幽冥|严君入幽冥)/.test(sText);
+        const res = findFilteredTiaowen(seedNo, 0, currentResult.gender, age);
+
+        const text = res.text || (res.noMatch
+          ? `（條文庫中無虛歲 ${age} 歲精準匹配之流年條文）`
+          : (age % 9 === 0 ? "逢九之年，宜謹慎保守，勿作重大冒進。" : age % 5 === 0 ? "運轉新階，多得貴人提攜，事業漸見起色。" : "平穩安順之歲，勤勉守分自有收穫。"));
+
+        let hasChildEvent = false;
+        let hasParentLossEvent = false;
+        if (res.meta && res.meta.entities && Array.isArray(res.meta.entities.events)) {
+          // 直接信任 v3_5_2 的結構化事件欄位，避免否定句被備援正則誤報
+          const events = res.meta.entities.events;
+          hasChildEvent = events.includes("生子添丁");
+          hasParentLossEvent = events.includes("喪父") || events.includes("喪母") || events.includes("雙親皆喪");
+        } else if (res.text) {
+          hasChildEvent = /(生子|得子|添丁|產兒|产儿|弄璋|熊羆|熊罴|降麟兒|降麟儿)/.test(res.text);
+          hasParentLossEvent = /(喪父|丧父|喪母|丧母|雙親皆喪|双亲皆丧|父亡|母亡|父死|母死|父故|母故|折椿|萱萎|嚴君入|严君入|母赴瑤池|母赴瑶池)/.test(res.text);
+        }
+
         const conflict = (noChildLocked && hasChildEvent) || (parentsAliveLocked && hasParentLossEvent);
-        currentLiunianData.push({ age, year, gz, no, text, meta: lookup.meta, isDemo: !lookup.text || lookup.isDemo, conflict });
+        currentLiunianData.push({
+          age, year, gz, no: res.no, text,
+          isDemo: !res.text || res.isDemo,
+          noMatch: res.noMatch,
+          polarity: res.meta ? res.meta.polarity : "",
+          conflict
+        });
       }
 
       document.getElementById("liunianChainSummary").classList.remove("hidden");
@@ -1712,29 +2435,30 @@
       document.getElementById("liunianTableBody").innerHTML = filtered.map(d => `
         <tr class="hover:bg-[#faf8f4] transition">
           <td class="p-2.5 font-bold text-[#1f3a52] whitespace-nowrap">${d.age} 歲 <span class="text-xs font-normal text-[#665f55]">(${d.year})</span></td>
-          <td class="p-2.5 font-serif-tc font-bold whitespace-nowrap">${d.gz}</td>
-          <td class="p-2.5 font-mono text-[#a93226] font-bold whitespace-nowrap">〔${d.no}〕</td>
+          <td class="p-2.5 font-serif-tc font-bold whitespace-nowrap">${escapeHtml(d.gz)}</td>
+          <td class="p-2.5 font-mono text-[#a93226] font-bold whitespace-nowrap"><button type="button" onclick="openLookupByNo(${d.no})" class="hover:underline">〔${d.no}〕</button></td>
           <td class="p-2.5 font-serif-tc text-[#222]">
-            ${d.text}
-            ${getPolarityBadgeHtml(d.meta) ? ' ' + getPolarityBadgeHtml(d.meta) : ''}
-            ${getEraBadgeHtml(d.meta) ? ' ' + getEraBadgeHtml(d.meta) : ''}
+            ${d.polarity ? `<span class="mr-1.5 inline-block px-1.5 py-0.5 rounded bg-[#efeae0] text-[#1f3a52] font-sans text-[10px] font-bold">${escapeHtml(d.polarity)}</span>` : ""}
+            ${escapeHtml(d.text)}
             ${d.conflict ? '<span class="ml-2 inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-sans font-bold">與本盤事實衝突，僅作傳承參考</span>' : ''}
           </td>
         </tr>
       `).join("") || `<tr><td colspan="4" class="p-6 text-center text-[#665f55]">找不到符合條件的流年條文</td></tr>`;
     }
 
-    // ==================== 複製命書文字 ====================
+    // ==================== 複製摘要與匯出報告 ====================
     function copyReportText() {
       if (!currentResult) return;
       const r = currentResult;
+      const h = r.heluo;
       const text = [
         `【鐵板神數（邵子神數）命書】`,
-        `四柱：${r.pillars.y} ${r.pillars.m} ${r.pillars.d} ${r.pillars.h}（${r.gender}造，公曆 ${r.birthYear} 年）`,
-        `太玄配數：${r.taixuanKey} ｜ 天數 ${r.tianSum} / 地數 ${r.diSum}`,
-        `先天本命卦：${r.xiantianGuaName} ｜ 後天轉換卦：${r.txHouGua}`,
+        `四柱：${r.pillars.y} ${r.pillars.m} ${r.pillars.d} ${r.pillars.h}（${r.gender}造，公曆 ${r.birthYear} 年，${h.sanyuan.yuanName}）`,
+        `太玄配數：${r.taixuanKey} ｜ 河洛天地數：天 ${h.tianSum} / 地 ${h.diSum}`,
+        `河洛先天卦：${h.xiantianGuaName}（元堂${h.yuanTangLabel}） → 後天翻卦：${h.houtianGuaName}（元堂${h.houYuanTangLabel}）`,
+        `日柱配卦（正訣）：${r.dayGuaName}`,
         `起數基數：${r.kaokeBase} ｜ 考刻：${document.getElementById("kaokeLockBadge").textContent}`,
-        `（註：本命書由前端確定性演算法生成，僅供文化研究參考。）`
+        `（註：河洛／日柱卦依公開古法實作；條號索引屬模擬參考，僅供文化研究。）`
       ].join("\n");
 
       const ta = document.createElement("textarea");
@@ -1746,7 +2470,6 @@
       showToast("已複製命書摘要文字到剪貼簿", "success");
     }
 
-    // ==================== 匯出完整 Markdown (.md) 報告 ====================
     function exportMarkdownReport() {
       if (!currentResult) {
         showToast("請先起數並生成命書後再匯出", "error");
@@ -1758,86 +2481,67 @@
       lines.push(``);
       lines.push(`- **四柱八字**：${r.pillars.y} ${r.pillars.m} ${r.pillars.d} ${r.pillars.h}`);
       lines.push(`- **性別**：${r.gender === "男" ? "乾造（男命）" : "坤造（女命）"}`);
-      lines.push(`- **出生公曆年**：${r.birthYear} 年（${r.targetYear} 虛歲 ${r.age2026}）`);
+      lines.push(`- **出生公曆年**：${r.birthYear} 年（${r.heluo.sanyuan.yuanName}・${r.targetYear} 虛歲 ${r.targetAge}）`);
       lines.push(`- **太玄配數**：${r.taixuanKey}`);
-      lines.push(`- **天地數**：天數 ${r.tianSum} / 地數 ${r.diSum}`);
-      lines.push(`- **先天本命卦**：${r.xiantianGuaName}`);
-      lines.push(`- **後天轉換卦**：${r.txHouGua}`);
-      lines.push(`- **條文庫來源**：${customTiaowenDB ? "本機匯入 tiaowen.json 原文" : "內建示範庫"}`);
+      lines.push(`- **河洛天地數**：天數 ${r.heluo.tianSum}（${r.heluo.tRed.stepNote}） / 地數 ${r.heluo.diSum}（${r.heluo.dRed.stepNote}）`);
+      lines.push(`- **河洛先天卦**：${r.heluo.xiantianGuaName}（元堂 ${r.heluo.yuanTangLabel}・${r.heluo.hourInfo.halfLabel}）`);
+      lines.push(`- **河洛後天卦**：${r.heluo.houtianGuaName}（元堂爻變＋上下對易 → ${r.heluo.houYuanTangLabel}）`);
+      lines.push(`- **日柱配卦（正訣）**：${r.dayGuaName}`);
+      if (r.tstMeta) {
+        lines.push(`- **真太陽時／早晚子**：${r.tstMeta.useTst ? `啟用（東經 ${r.tstMeta.lon}°E / UTC${r.tstMeta.tz >= 0 ? "+" : ""}${r.tstMeta.tz}，總偏移 ${r.tstMeta.totalShiftMin.toFixed(1)} 分）` : "未啟用"} ／ ${r.tstMeta.ziMode === 2 ? "夜子不換日 (setSect 2)" : "夜子換次日 (setSect 1)"}`);
+      }
+      lines.push(`- **條文庫來源**：${customTiaowenDB ? "本機匯入條文庫 JSON 原文" : "內建示範庫"}`);
       lines.push(``);
 
       lines.push(`## 一、演算法式五式推演`);
-      lines.push(`1. **太玄數演算法**：年+月太玄和 = ${r.nums[0]+r.nums[1]+r.nums[2]+r.nums[3]}，化先天卦「${r.txXianGua}」〔條文 ${r.xianNo}〕；日+時太玄和 = ${r.nums[4]+r.nums[5]+r.nums[6]+r.nums[7]}，化後天卦「${r.txHouGua}」〔條文 ${r.houNo}〕。`);
+      lines.push(`1. **太玄數演算法（模擬索引・梅花參考）**：年+月太玄和 = ${r.nums[0]+r.nums[1]+r.nums[2]+r.nums[3]}，日+時太玄和 = ${r.nums[4]+r.nums[5]+r.nums[6]+r.nums[7]}，參考卦「${r.txXianGua}」〔模擬索引 ${r.xianNo} / ${r.houNo}〕。`);
       lines.push(`2. **皇極易數**：元=${r.pillars.y}、會=${r.pillars.m}、運=${r.pillars.d}、世=${r.pillars.h}。`);
-      lines.push(`3. **河洛理數**：天數 ${r.tianSum}（約簡 ${r.tVal}）、地數 ${r.diSum}（約簡 ${r.dVal}），合先天卦「${r.xiantianGuaName}」。`);
-      lines.push(`4. **日柱配卦**：日支「${r.pillars.dB}」配 ${TRIGRAM_NAMES[r.dayUpper]}（上）、日干「${r.pillars.dS}」配 ${TRIGRAM_NAMES[r.dayLower]}（下），合成「${r.dayGuaName}」。`);
-      lines.push(`5. **大運數序**：首步大運基準條文號〔${r.dayunNo}〕。`);
+      lines.push(`3. **正統《河洛理數》**：天數 ${r.heluo.tianSum}（${r.heluo.tGuaDesc}）、地數 ${r.heluo.diSum}（${r.heluo.dGuaDesc}），合成先天卦「${r.heluo.xiantianGuaName}」；依${r.heluo.yuanTangRule}立元堂「${r.heluo.yuanTangLabel}」，陰陽互變＋上下對易翻得後天卦「${r.heluo.houtianGuaName}」。`);
+      lines.push(`4. **日柱配卦（正訣）**：日支「${r.pillars.dB}」配 ${TRIGRAM_NAMES[r.dayUpper]}（上）、日干「${r.pillars.dS}」配 ${TRIGRAM_NAMES[r.dayLower]}（下），合成「${r.dayGuaName}」。`);
+      lines.push(`5. **大運數序（模擬索引）**：首步大運基準條文號〔${r.dayunNo}〕。`);
       lines.push(``);
 
       lines.push(`## 二、八大分類命書條文`);
-      const base = r.kaokeBase;
-      const genderCode = r.gender === "男" ? 1 : 2;
-      const cats = [
-        { name: "一、性情稟賦", c: 5, no: r.xianNo, fallback: "性情端直，行事自有主張，不甘隨波逐流，中年愈見沉穩。" },
-        { name: "二、父母祖業", c: 1, no: 1001 + ((base + 3981) % 12000), fallback: "祖上餘蔭猶在，早歲離鄉或自立門戶者多，孝思深篤。" },
-        { name: "三、兄弟排行", c: 2, no: 1001 + ((base + 2654) % 12000), fallback: "同氣連枝，各自成家立業，守望相助而不宜過密共財。" },
-        { name: "四、婚姻夫妻", c: 3, no: 1001 + ((base + 5308) % 12000), fallback: "姻緣自有定數，早婚多磨、遲婚反穩，相敬如賓則家和。" },
-        { name: "五、子女後嗣", c: 4, no: 1001 + ((base + 6635) % 12000), fallback: "子息有緣，晚歲得力，教導有方則門庭益顯昌隆。" },
-        { name: "六、事業功名", c: 6, no: r.houNo, fallback: "宜憑專業技藝或穩健經營立身，忌浮躁冒進，積累方成。" },
-        { name: "七、財帛家業", c: 6, no: 1001 + ((base + 7962) % 12000), fallback: "財來財去皆有節度，先守後進，中年以後衣食無憂。" },
-        { name: "八、康寧壽元", c: 10, no: 1001 + ((base + 10616) % 12000), fallback: "注意調養心神與作息，順應四時節氣，自得康寧長久。" }
-      ];
-      cats.forEach(c => {
-        const lookup = findFilteredTiaowen(c.no, { category: c.c, genderCode });
-        const text = lookup.text || c.fallback;
-        const polTag = lookup.meta && lookup.meta.polarity ? ` [${lookup.meta.polarity}]` : "";
+      getEightCategorySpecs(r).forEach(c => {
+        const res = findFilteredTiaowen(c.seed, c.cat, r.gender, null);
+        const text = res.text || (res.noMatch ? `無精準匹配` : c.fallback);
         lines.push(`### ${c.name}`);
-        lines.push(`〔條文 ${lookup.no}〕${polTag} ${text}`);
+        lines.push(`〔條文 ${res.no}〕${text}`);
         lines.push(``);
       });
 
       lines.push(`## 三、考刻定分閉環結論`);
-      lines.push(`- **起數基數**：${r.kaokeBase}（天干合化：月千・日百・時十・年個）`);
+      lines.push(`- **起數基數**：${r.kaokeBase}（四柱天干取數：月千・日百・時十・年個）`);
       lines.push(`- **鎖刻結果**：${document.getElementById("kaokeLockBadge").textContent}`);
       lines.push(`- **鎖分結果**：${document.getElementById("kaokeFenBadge").textContent}`);
       lines.push(``);
-      lines.push(`| 刻次 | 公式 1327×2(k-1) | 供數條文號 |`);
-      lines.push(`| :---: | :---: | :---: |`);
-      for (let k = 1; k <= 8; k++) {
-        const offset = 1327 * 2 * (k - 1);
-        const no = 1001 + ((r.kaokeBase + offset) % 11999);
-        lines.push(`| 第 ${k} 刻 | ${offset} | 〔${no}〕 |`);
-      }
+      lines.push(`| 刻次 | 公式 1327×2(k-1) | 供數條文號 (%12000) | 實測分數 | 命中依據 |`);
+      lines.push(`| :---: | :---: | :---: | :---: | :--- |`);
+      const kRows = currentKaokeResults.length ? currentKaokeResults : Array.from({length:8}, (_, i) => {
+        const k = i + 1;
+        const offset = 1327 * 2 * i;
+        return { k, offset, no: 1001 + ((r.kaokeBase + offset) % 12000), score: 0, reasons: [] };
+      });
+      kRows.forEach(kr => {
+        const reasonStr = kr.reasons && kr.reasons.length ? kr.reasons.join("、") : "—";
+        lines.push(`| 第 ${kr.k} 刻 | ${kr.offset} | 〔${kr.no}〕 | ${customTiaowenDB ? kr.score : "—"} | ${reasonStr} |`);
+      });
       lines.push(``);
 
       lines.push(`## 四、皇極值卦（值運卦與值年卦）`);
-      const gLines = [...(TRIGRAM_LINES[r.lowerXian] || [1,0,1]), ...(TRIGRAM_LINES[r.upperXian] || [0,1,0])];
-      const yuanTang = ((r.nums[6] + r.nums[7]) % 6) + 1;
-      lines.push(`先天本命卦：**${r.xiantianGuaName}** ｜ 元堂變爻：**第 ${yuanTang} 爻** ｜ 後天卦：**${r.txHouGua}**`);
+      const { zhiyun, zhinian } = buildZhiyunAndZhinian(r);
+      lines.push(`河洛先天卦：**${r.heluo.xiantianGuaName}**（元堂 **${r.heluo.yuanTangLabel}**） ｜ 後天翻卦：**${r.heluo.houtianGuaName}**（元堂 **${r.heluo.houYuanTangLabel}**）`);
       lines.push(``);
-      lines.push(`### 十二段值運卦`);
-      let startAge = 1;
-      for (let i = 0; i < 12; i++) {
-        const lineIdx = (yuanTang - 1 + i) % 6;
-        const isYang = gLines[lineIdx] === 1;
-        const span = isYang ? 9 : 6;
-        const endAge = startAge + span - 1;
-        const gU = ((r.upperXian + i) % 8) || 8;
-        const gL = ((r.lowerXian + Math.floor(i/2)) % 8) || 8;
-        const gName = GUA64[`${gU}-${gL}`];
-        const mark = (r.age2026 >= startAge && r.age2026 <= endAge) ? " ← 當前運段" : "";
-        lines.push(`- ${startAge}–${endAge} 歲（${isYang ? "陽9" : "陰6"}）：**${gName}**${mark}`);
-        startAge = endAge + 1;
-      }
+      lines.push(`### 十二段值運卦（前 6 段先天・後 6 段後天）`);
+      zhiyun.forEach(z => {
+        const mark = z.isCurrent ? " ← 當前運段" : "";
+        lines.push(`- ${z.startAge}–${z.endAge} 歲（${z.phase}・${z.activeLineLabel}動・${z.isYang ? "陽9" : "陰6"}）：**${z.guaName}**${mark}`);
+      });
       lines.push(``);
-      lines.push(`### 未來十年值年卦（${r.targetYear}–${r.targetYear + 9}）`);
-      for (let y = r.targetYear; y <= r.targetYear + 9; y++) {
-        const s = STEMS[(y - 4) % 10];
-        const b = BRANCHES[(y - 4) % 12];
-        const gU = ((r.upperXian + (y - r.targetYear)) % 8) || 8;
-        const gL = ((r.lowerXian + (y - r.targetYear) * 2) % 8) || 8;
-        lines.push(`- ${y} ${s}${b}：**${GUA64[`${gU}-${gL}`]}**`);
-      }
+      lines.push(`### 未來十年值年卦（${r.targetYear}–${r.targetYear + 9}・正統《河洛理數》應爻變卦法）`);
+      zhinian.forEach(zn => {
+        lines.push(`- ${zn.year} ${zn.gz}（${zn.vAge}歲）：**${zn.guaName}**（${zn.segPhase}運${zn.segGuaName}・${zn.moveLineLabel}）`);
+      });
       lines.push(``);
 
       lines.push(`## 五、1–100 歲十四表流年（跨傳承參考）`);
@@ -1850,15 +2554,13 @@
           lines.push(`| ${d.age} | ${d.year} | ${d.gz} | 〔${d.no}〕 | ${safeText}${flag} |`);
         });
       } else {
-        lines.push(`*（尚未於步驟四生成百歲流年表；如需完整百歲流年，請於網頁步驟四補填農曆月日後點擊「生成百歲流年」再匯出。）*`);
+        lines.push(`*（尚未於步驟四生成百歲流年表；如需完整百歲流年，請於步驟四點擊「生成百歲流年」後再匯出。）*`);
       }
       lines.push(``);
-
       lines.push(`---`);
       lines.push(`> **免責聲明**：本報告由鐵板神數（邵子神數）確定性演算法網頁版生成，僅供傳統易學與文化研究參考，不構成醫療、投資、婚姻、法律等現實決策依據。`);
 
-      const mdContent = lines.join("\n");
-      const blob = new Blob([mdContent], { type: "text/markdown;charset=utf-8" });
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1870,19 +2572,16 @@
       showToast("已匯出完整 Markdown (.md) 報告", "success");
     }
 
-    // ==================== 匯出完整 PDF（列印排版） ====================
     function exportPdfReport() {
       if (!currentResult) {
         showToast("請先起數並生成命書後再匯出 PDF", "error");
         return;
       }
-      // 展開所有演算法式 details 確保完整列印
       document.querySelectorAll("#fiveMethodsContainer details").forEach(d => d.open = true);
       document.body.classList.add("print-full-report");
       const hasLiunian = currentLiunianData && currentLiunianData.length > 0;
       if (hasLiunian) {
         document.body.classList.add("has-liunian");
-        // 暫時顯示全部 100 歲以便 PDF 完整匯出
         const prevFilter = currentAgeFilter;
         currentAgeFilter = "all";
         renderLiunianTable();
