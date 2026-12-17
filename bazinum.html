@@ -587,12 +587,12 @@ const QUANT_ELEMENT_WEIGHTS = {
 
 const HEX_DOUBLE_GOOD = new Set('0-0,0-4,0-5,0-10,0-11,1-1,1-2,1-10,1-11,2-1,2-2,2-4,2-5,2-12,3-3,4-0,4-2,4-4,4-5,4-6,4-7,5-0,5-2,5-4,5-5,5-6,5-7,6-4,6-5,6-6,6-7,6-8,7-4,7-5,7-6,7-7,7-8,8-6,8-7,8-8,8-10,8-11,9-9,10-0,10-1,10-8,10-10,10-11,10-12,11-0,11-1,11-8,11-10,11-11,11-12,12-0,12-1,12-2,12-10,12-11,12-12'.split(','));
 const HEX_EVOLVE_TURN = new Set('0-1,0-2,0-12,1-0,1-4,1-5,1-12,2-0,2-10,2-11,3-6,3-7,3-10,3-11,4-1,4-12,5-1,5-12,6-3,6-9,7-3,7-9,8-9,9-6,9-7,9-8,9-10,9-11,10-2,10-3,10-9,11-2,11-3,11-9,12-4,12-5'.split(','));
-const HEX_DEGRADE_SAVE = new Set('0-6,0-7,0-8,1-3,1-9,2-3,3-2,3-4,3-5,3-11,3-12,4-3,4-8,4-9,5-3,5-8,5-9,6-0,6-10,6-11,7-0,7-10,7-11,8-0,8-4,8-5,9-1,9-4,9-5,10-6,10-7,11-6,11-7,12-3,12-9'.split(','));
+const HEX_DEGRADE_SAVE = new Set('0-6,0-7,0-8,1-3,1-9,2-3,3-2,3-4,3-5,3-12,4-3,4-8,4-9,5-3,5-8,5-9,6-0,6-10,6-11,7-0,7-10,7-11,8-0,8-4,8-5,9-1,9-4,9-5,10-6,10-7,11-6,11-7,12-3,12-9'.split(','));
 
 const VERBATIM_HEXAGRAMS = {
   '0-0': { title:'零零卦（第1卦）', poem:'萬事起源零為先，胎育事物千千萬。生氣勃勃新世界，萬事起因零在前。', plain:'代表全新開始與生機，順著規律與好環境發展前景很好。' },
   '1-7': { title:'子午卦（第21卦）', poem:'子午水火兩犯沖，對立相撞不留情。翻正都克難改政，雙方勝敗各有經。', plain:'水火正面衝撞，主變動、遠行、脾氣急，遇事冷靜別硬碰。' },
-  '5-7': { title:'辰午卦（第73卦）', poem:'二陰同聚相生合，上風下火聲勢多。榮譽獎章由此出，謹防急躁與過熱。', plain:'木生火、名聲響亮、容易拿獎或被肯定；但風助火勢要防火急。' },
+  '5-7': { title:'辰午卦（第73卦）', poem:'二陰同聚相生合，上風下火聲勢多。榮譽獎章由此出，謹防急躁與過熱。', plain:'木生火、名聲響亮、容易拿獎或被肯定；但風助火勢要防火急。（註：此句含後世綜整白話解讀）' },
   '6-7': { title:'巳午卦（第86卦）', poem:'外火內火兩相映，名揚四海有聲威。雖然光彩照人眼，全憑木土作根基。', plain:'反應快、社交好、重名譽，但花錢大方，最好用土庫與儲蓄留住成果。' },
   '6-12':{ title:'巳亥卦（第91卦）', poem:'水火相沖動氣場，出門行車要堤防。遇合外應可轉順，遠方貴人助平安。', plain:'表象火與後天水對沖，代表人生經歷豐富、變動機會大，注意作息與行車。' },
   '7-5': { title:'午辰卦（第97卦）', poem:'下木生火暖意濃，才華外露有聲名。重視細節穩推進，莫因急躁誤前程。', plain:'底下的木持續生扶火，利於表現才華、做品牌與文教服務，穩住節奏最吉。' },
@@ -603,7 +603,7 @@ const VERBATIM_HEXAGRAMS = {
   '10-8':{ title:'酉未卦（第139卦）', poem:'陰土生金主旺財，事業旺盛女方來。錢財豐富事業大，有謀有智創出來。', plain:'沙裡淘金大吉卦，做事有謀略、貴人財運穩步成長。' },
   '11-1':{ title:'戌子卦（第145卦）', poem:'金生麗水風調順，光明磊落得民心。父慈子孝家業旺，財源廣進福滿門。', plain:'後天金生水順暢，代表內在有條理、有擔當、中晚年運氣越來越穩。' },
   '11-9':{ title:'戌申卦（第153卦）', poem:'表面土生金似吉，暗藏三五木克土。順遂之年防突變，未雨綢繆保平安。', plain:'典型的「暗絕（先天生、後天3-5克）」卦，越順的時候越要留意合約與情緒。' },
-  '12-1':{ title:'亥子卦（第157卦）', poem:'天水匯聚潤澤深，智慮通達性情真。靜水流深藏大智，順時而動建奇功。', plain:'悟性高、眼光長遠、內心有定力，適合做策劃與專業領域。' },
+  '12-1':{ title:'亥子卦（第158卦）', poem:'天水匯聚潤澤深，智慮通達性情真。靜水流深藏大智，順時而動建奇功。', plain:'悟性高、眼光長遠、內心有定力，適合做策劃與專業領域。' },
   '12-5':{ title:'亥辰卦（第162卦）', poem:'天水滋潤花草木，才華橫溢有遠圖。後天暗藏金火戰，守住本心步步高。', plain:'先天水生木（非常聰明有才華、利學習與文藝設計），後天 6-11 暗藏急躁波動。' },
   '12-6':{ title:'亥巳卦（第163卦）', poem:'水火交鋒動靜生，遠行轉折由此興。莫忘初衷穩根基，見好就收最聰明。', plain:'先天 6-12 對沖，思維靈活、不甘平庸，避免衝動決策即吉。' }
 };
@@ -989,6 +989,7 @@ function runCalculation() {
     const ar3 = analyzePairRelation(acquiredClean[2], acquiredClean[3]);
 
     appState.lastCtx = {
+      gender: appState.gender,
       birthData, targetYear, nominalAge, isPost39, innateRaw, innateClean, acquiredClean,
       realSet, realArr, virtualArr, missingElements, rulingInnate, rulingAcquired, rulingInfo, yuanShenEl,
       taiseiInnate, taiseiAcquired, taiseiStem, taiseiBranch, taiseiZodiac, taiseiInfo,
@@ -1308,70 +1309,23 @@ function renderDeepThreePillars(ctx) {
 function renderCenturyTimeline(ctx) {
   const tbody = document.getElementById('centuryTimelineBody');
   if (!tbody || !ctx) return;
-  const { birthData, innateClean, acquiredClean, realSet, targetYear } = ctx;
-  const yearNum = innateClean[0];
+  const { targetYear } = ctx;
   const [startAge, endAge] = (appState.centuryRange || '41-60').split('-').map(Number);
-  const isYangEff = (n, neighbor) => n === 6 ? !BASE_NUMBERS[neighbor].isYang : BASE_NUMBERS[n].isYang;
 
   const rows = [];
   for (let age = startAge; age <= endAge; age++) {
-    const yr = birthData.lunarYear + age - 1;
-    const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
-    const tAcq = getAcquiredNum(tIn);
-    const tInfo = BASE_NUMBERS[tIn];
-    const rIn = age >= 40 ? innateClean[2] : innateClean[1];
-    const rAcq = age >= 40 ? acquiredClean[2] : acquiredClean[1];
-    const rInfo = BASE_NUMBERS[rIn];
-
-    const yRel = analyzePairRelation(tIn, rIn), yaRel = analyzePairRelation(tAcq, rAcq);
-    const isReal = realSet.has(tIn);
-    const chongYear = LIU_CHONG_SET.has(`${tIn}-${yearNum}`);
-    const jueYear = BA_JUE_SET.has(`${tIn}-${yearNum}`);
-    const isCurrentSel = yr === targetYear;
-
-    let careerBadge = '平穩', careerCls = 'text-stone-600';
-    if (yRel.type === 'sheng-down' && yaRel.isPositive) { careerBadge = '★★★ 升旺'; careerCls = 'text-emerald-700 font-bold'; }
-    else if (yRel.isPositive && yaRel.isPositive) { careerBadge = '★★☆ 順遂'; careerCls = 'text-emerald-700 font-bold'; }
-    else if (yRel.isClash || yRel.isJue) { careerBadge = '△ 變動'; careerCls = 'text-red-700 font-bold'; }
-    else if (!yRel.isPositive) { careerBadge = '▽ 承壓'; careerCls = 'text-amber-700 font-bold'; }
-
-    let wealthBadge = '持平', wealthCls = 'text-stone-600';
-    const isWealthHit = KE_MAP[rInfo.element] === tInfo.element;
-    const isTreasury = (tIn === 8 || tIn === 9) && yRel.isPositive;
-    if ((isTreasury || isWealthHit) && yaRel.isPositive) { wealthBadge = '★★★ 聚財'; wealthCls = 'text-amber-700 font-bold'; }
-    else if (yRel.isPositive && yaRel.isPositive) { wealthBadge = '★★☆ 穩進'; wealthCls = 'text-emerald-700 font-bold'; }
-    else if (!yRel.isPositive && !yaRel.isPositive) { wealthBadge = '△ 守財'; wealthCls = 'text-red-700 font-bold'; }
-    else if (yRel.isPositive && !yaRel.isPositive) { wealthBadge = '▽ 支出多'; wealthCls = 'text-amber-700 font-bold'; }
-
-    let healthBadge = '安平', healthCls = 'text-emerald-700';
-    if (chongYear || jueYear) { healthBadge = chongYear ? '⚠️ 沖太歲' : '⚠️ 絕太歲'; healthCls = 'text-red-700 font-bold'; }
-    else if (!yRel.isPositive && !yaRel.isPositive) { healthBadge = '▽ 多休養'; healthCls = 'text-amber-700 font-bold'; }
-
-    const tYang = isYangEff(tIn, rIn), rYang = isYangEff(rIn, tIn);
-    let loveBadge = '平淡', loveCls = 'text-stone-500';
-    if (yRel.type.startsWith('sheng') && yaRel.isPositive && tYang !== rYang) { loveBadge = '★★★★★ 正緣'; loveCls = 'text-rose-700 font-bold'; }
-    else if (tIn === innateClean[2] && yRel.isPositive) { loveBadge = '★★★★ 歸位'; loveCls = 'text-rose-700 font-bold'; }
-    else if (yRel.isPositive && yaRel.isPositive) { loveBadge = '★★★ 桃花順'; loveCls = 'text-rose-600 font-bold'; }
-    else if (!yRel.isPositive && !yaRel.isPositive) { loveBadge = '△ 防磨合'; loveCls = 'text-stone-500'; }
-
-    const tip = chongYear ? `流年沖生年(${tIn}沖${yearNum})，凡事求穩、注意作息與行車。`
-      : jueYear ? `流年與生年帶八絕，重要投資宜保守並留意身體保養。`
-      : (yRel.isPositive && yaRel.isPositive && tYang !== rYang) ? `先後天雙重陰陽相生，利於感情定案、貴人提拔與事業躍升。`
-      : (isReal && yRel.isPositive) ? `本命實數到位且相生，機會與能見度明顯放大。`
-      : age === 40 ? `重要交運年：正式從月柱交棒給日柱 ${innateClean[2]} 當令！`
-      : (!yRel.isPositive && !yaRel.isPositive) ? `流年帶沖克(${yRel.label})，守成風控、充實實力最穩妥。`
-      : `太歲對當令為「${yRel.label}」，按部就班穩步推進即可。`;
-
+    const s = computeYearSummary(ctx, age);
+    const isCurrentSel = s.yr === targetYear;
     rows.push(`
-      <tr data-century-yr="${yr}" class="century-row cursor-pointer transition ${isCurrentSel ? 'bg-red-50/80 font-medium' : 'hover:bg-amber-50/60'}">
-        <td class="p-2 whitespace-nowrap"><strong>${age}歲</strong> <span class="text-stone-400">(${yr})</span></td>
-        <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${tInfo.elClass}">${tIn}/${tAcq} ${ZODIACS[tIn-1]}</span>${isReal?'<span class="ml-1 text-[9px] text-red-700 font-bold">實</span>':''}</td>
-        <td class="p-2 whitespace-nowrap text-stone-600">${rIn}(${age>=40?'日':'月'})</td>
-        <td class="p-2 whitespace-nowrap ${careerCls}">${careerBadge}</td>
-        <td class="p-2 whitespace-nowrap ${wealthCls}">${wealthBadge}</td>
-        <td class="p-2 whitespace-nowrap ${healthCls}">${healthBadge}</td>
-        <td class="p-2 whitespace-nowrap ${loveCls}">${loveBadge}</td>
-        <td class="p-2 text-stone-600">${tip}</td>
+      <tr data-century-yr="${s.yr}" class="century-row cursor-pointer transition ${isCurrentSel ? 'bg-red-50/80 font-medium' : 'hover:bg-amber-50/60'}">
+        <td class="p-2 whitespace-nowrap"><strong>${s.age}歲</strong> <span class="text-stone-400">(${s.yr})</span></td>
+        <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${s.tInfo.elClass}">${s.tIn}/${s.tAcq} ${ZODIACS[s.tIn-1]}</span>${s.isReal?'<span class="ml-1 text-[9px] text-red-700 font-bold">實</span>':''}</td>
+        <td class="p-2 whitespace-nowrap text-stone-600">${s.rIn}(${s.rLabel})</td>
+        <td class="p-2 whitespace-nowrap ${s.careerCls}">${s.careerBadge}</td>
+        <td class="p-2 whitespace-nowrap ${s.wealthCls}">${s.wealthBadge}</td>
+        <td class="p-2 whitespace-nowrap ${s.healthCls}">${s.healthBadge}</td>
+        <td class="p-2 whitespace-nowrap ${s.loveCls}">${s.loveBadge}</td>
+        <td class="p-2 text-stone-600">${s.tip}</td>
       </tr>
     `);
   }
@@ -1387,6 +1341,71 @@ function renderCenturyTimeline(ctx) {
       }
     });
   });
+}
+
+// 共用流年摘要運算函式（畫面 1–100 歲表與 PDF／MD 匯出 100% 同步）
+function computeYearSummary(ctx, age) {
+  const { birthData, innateClean, acquiredClean, realSet } = ctx;
+  const yr = birthData.lunarYear + age - 1;
+  const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
+  const tAcq = getAcquiredNum(tIn);
+  const tInfo = BASE_NUMBERS[tIn];
+  // 40 虛歲前看月柱，40–80 歲看日柱，81+ 兼看時柱（首尾作用）
+  const rIdx = age < 40 ? 1 : (age <= 80 ? 2 : 3);
+  const rLabel = age < 40 ? '月' : (age <= 80 ? '日' : '時');
+  const rIn = innateClean[rIdx], rAcq = acquiredClean[rIdx];
+  const rInfo = BASE_NUMBERS[rIn];
+  const yRel = analyzePairRelation(tIn, rIn);
+  const yaRel = analyzePairRelation(tAcq, rAcq);
+  const isReal = realSet.has(tIn);
+  const isYangEff = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
+
+  // 檢核太歲對四柱所有實數的沖絕（含暗絕）
+  const pillarNames = ['年', '月', '日', '時'];
+  const hitAlerts = [];
+  innateClean.forEach((pNum, i) => {
+    const k = `${tIn}-${pNum}`;
+    if (LIU_CHONG_SET.has(k)) hitAlerts.push(`沖${pillarNames[i]}(${pNum})`);
+    else if (BA_JUE_SET.has(k) || DARK_JUE_SET.has(k)) hitAlerts.push(`絕${pillarNames[i]}(${pNum})`);
+  });
+  const chongYear = LIU_CHONG_SET.has(`${tIn}-${innateClean[0]}`);
+  const jueYear = BA_JUE_SET.has(`${tIn}-${innateClean[0]}`) || DARK_JUE_SET.has(`${tIn}-${innateClean[0]}`);
+
+  let careerBadge = '平穩', careerCls = 'text-stone-600';
+  if (yRel.type === 'sheng-down' && yaRel.isPositive) { careerBadge = '★★★ 升旺'; careerCls = 'text-emerald-700 font-bold'; }
+  else if (yRel.isPositive && yaRel.isPositive) { careerBadge = '★★☆ 順遂'; careerCls = 'text-emerald-700 font-bold'; }
+  else if (yRel.isClash || yRel.isJue) { careerBadge = '△ 變動'; careerCls = 'text-red-700 font-bold'; }
+  else if (!yRel.isPositive) { careerBadge = '▽ 承壓'; careerCls = 'text-amber-700 font-bold'; }
+
+  let wealthBadge = '持平', wealthCls = 'text-stone-600';
+  const isWealthHit = KE_MAP[rInfo.element] === tInfo.element;
+  const isTreasury = (tIn === 8 || tIn === 9) && yRel.isPositive;
+  if ((isTreasury || isWealthHit) && yaRel.isPositive) { wealthBadge = '★★★ 聚財'; wealthCls = 'text-amber-700 font-bold'; }
+  else if (yRel.isPositive && yaRel.isPositive) { wealthBadge = '★★☆ 穩進'; wealthCls = 'text-emerald-700 font-bold'; }
+  else if (!yRel.isPositive && !yaRel.isPositive) { wealthBadge = '△ 守財'; wealthCls = 'text-red-700 font-bold'; }
+  else if (yRel.isPositive && !yaRel.isPositive) { wealthBadge = '▽ 支出多'; wealthCls = 'text-amber-700 font-bold'; }
+
+  let healthBadge = '安平', healthCls = 'text-emerald-700';
+  if (chongYear || jueYear) { healthBadge = chongYear ? '⚠️ 沖太歲' : '⚠️ 絕太歲'; healthCls = 'text-red-700 font-bold'; }
+  else if (hitAlerts.length) { healthBadge = `△ ${hitAlerts[0]}`; healthCls = 'text-amber-700 font-bold'; }
+  else if (!yRel.isPositive && !yaRel.isPositive) { healthBadge = '▽ 多休養'; healthCls = 'text-amber-700 font-bold'; }
+
+  const tYang = isYangEff(tIn, rIn), rYang = isYangEff(rIn, tIn);
+  let loveBadge = '平淡', loveCls = 'text-stone-500';
+  if (yRel.type.startsWith('sheng') && yaRel.isPositive && tYang !== rYang) { loveBadge = '★★★★★ 正緣'; loveCls = 'text-rose-700 font-bold'; }
+  else if (tIn === innateClean[2] && yRel.isPositive) { loveBadge = '★★★★ 歸位'; loveCls = 'text-rose-700 font-bold'; }
+  else if (yRel.isPositive && yaRel.isPositive) { loveBadge = '★★★ 桃花順'; loveCls = 'text-rose-600 font-bold'; }
+  else if (!yRel.isPositive && !yaRel.isPositive) { loveBadge = '△ 防磨合'; loveCls = 'text-stone-500'; }
+
+  const tip = hitAlerts.length ? `流年引動「${hitAlerts.join('、')}」，凡事求穩並留意對應宮位與身體作息。`
+    : (yRel.isPositive && yaRel.isPositive && tYang !== rYang) ? `先後天雙重陰陽相生，利於感情定案、貴人提拔與事業躍升。`
+    : (isReal && yRel.isPositive) ? `本命實數到位且相生，機會與能見度明顯放大。`
+    : age === 40 ? `重要交運年：正式從月柱交棒給日柱 ${innateClean[2]} 當令！`
+    : age === 81 ? `晚年轉折：81 歲起進入時柱與年柱首尾作用期。`
+    : (!yRel.isPositive && !yaRel.isPositive) ? `流年帶沖克(${yRel.label})，守成風控、充實實力最穩妥。`
+    : `太歲對當令為「${yRel.label}」，按部就班穩步推進即可。`;
+
+  return { yr, age, tIn, tAcq, tInfo, rIn, rLabel, yRel, yaRel, isReal, hitAlerts, careerBadge, careerCls, wealthBadge, wealthCls, healthBadge, healthCls, loveBadge, loveCls, tip };
 }
 
 function runMatchmaking() {
@@ -1440,10 +1459,10 @@ function renderLuckCycles(ctx) {
 
   const y0 = birthData.lunarYear;
   const cycles = [
-    { step:'第一大運(0–20歲)', years:`${y0}–${y0+19}`, startYr:y0, inNum:innateClean[0], acqNum:acquiredClean[0], isCur:nominalAge<=20, rel:analyzePairRelation(innateClean[0], innateClean[1]) },
-    { step:'第二大運(21–40歲)', years:`${y0+20}–${y0+39}`, startYr:y0+20, inNum:innateClean[1], acqNum:acquiredClean[1], isCur:nominalAge>=21&&nominalAge<=40, rel:analyzePairRelation(innateClean[1], innateClean[2]) },
-    { step:'第三大運(41–60歲)', years:`${y0+40}–${y0+59}`, startYr:y0+40, inNum:innateClean[2], acqNum:acquiredClean[2], isCur:nominalAge>=41&&nominalAge<=60, rel:analyzePairRelation(innateClean[1], innateClean[2]) },
-    { step:'第四大運(61–80歲)', years:`${y0+60}–${y0+79}`, startYr:y0+60, inNum:innateClean[3], acqNum:acquiredClean[3], isCur:nominalAge>=61, rel:analyzePairRelation(innateClean[2], innateClean[3]) }
+    { step:'第一大運(1–20歲)',  years:`${y0}–${y0+19}`,  startYr:y0,    inNum:innateClean[0], acqNum:acquiredClean[0], isCur:nominalAge<=20, rel:analyzePairRelation(innateClean[0], innateClean[1]), leftRel:null, rightRel:analyzePairRelation(innateClean[0], innateClean[1]) },
+    { step:'第二大運(21–39歲)', years:`${y0+20}–${y0+38}`, startYr:y0+20, inNum:innateClean[1], acqNum:acquiredClean[1], isCur:nominalAge>=21 && nominalAge<=39, rel:analyzePairRelation(innateClean[0], innateClean[1]), leftRel:analyzePairRelation(innateClean[0], innateClean[1]), rightRel:analyzePairRelation(innateClean[1], innateClean[2]) },
+    { step:'第三大運(40–59歲)', years:`${y0+39}–${y0+58}`, startYr:y0+39, inNum:innateClean[2], acqNum:acquiredClean[2], isCur:nominalAge>=40 && nominalAge<=59, rel:analyzePairRelation(innateClean[1], innateClean[2]), leftRel:analyzePairRelation(innateClean[1], innateClean[2]), rightRel:analyzePairRelation(innateClean[2], innateClean[3]) },
+    { step:'第四大運(60–80歲)', years:`${y0+59}–${y0+79}`, startYr:y0+59, inNum:innateClean[3], acqNum:acquiredClean[3], isCur:nominalAge>=60 && nominalAge<=80, rel:analyzePairRelation(innateClean[2], innateClean[3]), leftRel:analyzePairRelation(innateClean[2], innateClean[3]), rightRel:analyzePairRelation(innateClean[3], innateClean[0]) }
   ];
 
   const majorGrid = document.getElementById('majorLuckGrid');
@@ -1453,7 +1472,7 @@ function renderLuckCycles(ctx) {
     const helpEl = Object.keys(SHENG_MAP).find(k => SHENG_MAP[k] === info.element);
     const helpDir = Object.values(BASE_NUMBERS).filter(x => x.num > 0 && x.element === helpEl).map(x => `${x.dir}(${x.num})`).join('、');
     const isPos = [1, 4, 7, 10].includes(c.inNum);
-    const hasJueOrClash = c.rel.isJue || c.rel.isClash || vRel.isJue || vRel.isClash;
+    const hasJueOrClash = (c.leftRel && (c.leftRel.isJue || c.leftRel.isClash)) || (c.rightRel && (c.rightRel.isJue || c.rightRel.isClash)) || vRel.isJue || vRel.isClash;
     const isTreasury = c.inNum === 8 || c.inNum === 9;
     const isFire = c.inNum === 6 || c.inNum === 7;
     const neighborIdx = idx === 3 ? 2 : idx + 1;
@@ -1467,9 +1486,9 @@ function renderLuckCycles(ctx) {
     const isPureFemaleYang = gender === 'female' && effectiveYang >= 3;
     const hasFengLiu = ['2-5','5-2','2-6','6-2','8-11','11-8','8-12','12-8'].includes(pairKey);
     const hasVerticalClash = vRel.isClash || vRel.isJue;
-    const hasHorizontalBad = !c.rel.isPositive || c.rel.isClash || c.rel.isJue;
-    const leftRel = idx > 0 ? analyzePairRelation(innateClean[idx - 1], c.inNum) : null;
-    const rightRel = idx < 3 ? analyzePairRelation(c.inNum, innateClean[idx + 1]) : null;
+    const hasHorizontalBad = (c.leftRel && !c.leftRel.isPositive) || (c.rightRel && !c.rightRel.isPositive);
+    const leftRel = c.leftRel;
+    const rightRel = c.rightRel;
     const isClampedSupport = (leftRel && leftRel.type === 'sheng-down') && (rightRel && rightRel.type === 'sheng-up');
     const isHeavyOutput = (rightRel && rightRel.type === 'sheng-down') && !isTreasury;
 
@@ -1671,29 +1690,43 @@ function renderLuckCycles(ctx) {
   const goodYearDirs = Object.values(BASE_NUMBERS).filter(x => x.num > 0 && x.element === yuanShenEl).map(x => `${x.dir}(${x.num})`).join('、');
   const yearHex = getHexagramData(taiseiInnate, rulingInnate);
 
-  // 去重複・精細化十二流月運算引擎
+  // 去重複・精細化十二流月運算引擎（修正 sheng-down/sheng-up 與 ke-down/ke-up 方向，並補回流月×太歲與後天檢核）
   const luckyM = [], cautionM = [];
   const monthRows = LUNAR_MONTH_NAMES.map((mName, idx) => {
     const mNum = idx + 1, mInfo = BASE_NUMBERS[mNum];
     const vsR = analyzePairRelation(mNum, rulingInnate);
+    const vsT = analyzePairRelation(mNum, taiseiInnate);
+    const vsAcqR = analyzePairRelation(getAcquiredNum(mNum), rulingAcquired);
     const vsY = analyzePairRelation(mNum, innateClean[0]);
     const vsSp = analyzePairRelation(mNum, innateClean[2]);
     const monthHex = getHexagramData(taiseiInnate, mNum);
     const isRealM = realSet.has(mNum);
-    const isLucky = vsR.isPositive && (vsR.type === 'sheng-up' || vsR.type === 'same');
-    const isCaution = !vsR.isPositive || vsR.isClash || vsR.isJue;
+    const isLucky = vsR.type === 'sheng-down' && vsT.isPositive && vsAcqR.isPositive;
+    const isCaution = vsR.type === 'ke-down' || vsR.isClash || vsR.isJue || vsT.isClash || vsT.isJue;
     if (isLucky) luckyM.push(`${mName}(${mNum})`);
     if (isCaution) cautionM.push(`${mName}(${mNum})`);
 
     let evMain = '';
-    if (vsR.type === 'sheng-up') evMain = `流月【${mInfo.branch}${mInfo.element}】生扶當令數，貴人運旺、利洽談簽約與「${mInfo.career}」領域合作。`;
-    else if (vsR.type === 'sheng-down') evMain = `當令向外生流月，適合主動輸出才華、推進專案或開發「${mInfo.career}」新客源，留意花費節制。`;
-    else if (vsR.type === 'same') evMain = `同氣比和之月，適合團隊協作與整合人脈（${mInfo.role}助力明顯）。`;
-    else if (vsR.type === 'soil-clash') evMain = `同土互制，細節容易反覆磨合，放慢節奏並將協議白紙黑字最穩。`;
-    else if (vsR.type === 'ke-down') evMain = `主動求財之月，把行動力聚焦在「${mInfo.dir}」方或「${mInfo.career}」任務會有收穫。`;
-    else if (vsR.isClash) evMain = `六沖變動月（${vsR.label}），差旅、排程調整或臨時開支較多，遇事保持彈性。`;
-    else if (vsR.isJue) evMain = `八絕留意月（${vsR.label}），重要決策宜延後複核，並加強情緒管理。`;
-    else evMain = `承壓守成月（${vsR.label}），以穩守現金流、維護既有客戶與「${mInfo.body.split('、')[0]}」保養為重。`;
+    if (vsR.type === 'sheng-down') {
+      evMain = `流月【${mInfo.branch}${mInfo.element}】生扶當令數，貴人運旺、利洽談簽約與「${mInfo.career}」合作。`;
+    } else if (vsR.type === 'sheng-up') {
+      evMain = `當令向外生流月（付出輸出月），適合展現才華與經營「${mInfo.career}」，留意精力與開銷節制。`;
+    } else if (vsR.type === 'same') {
+      evMain = `同氣比和之月，適合團隊協作與整合人脈（${mInfo.role}助力明顯）。`;
+    } else if (vsR.type === 'soil-clash') {
+      evMain = `同土互制，細節容易反覆磨合，放慢節奏並將協議白紙黑字最穩。`;
+    } else if (vsR.type === 'ke-up') {
+      evMain = (vsR.isClash || vsR.isJue)
+        ? `當令向外沖絕流月（${vsR.label}），雖可主動開拓但易起口舌衝突，見好就收。`
+        : `主動求財之月（我克流月），聚焦「${mInfo.dir}」方或「${mInfo.career}」任務易有實質收穫。`;
+    } else {
+      evMain = (vsR.isClash || vsR.isJue)
+        ? `高壓變動月（${vsR.label}），差旅、排程調整或臨時開支偏多，切忌往「${mInfo.dir}」硬闖。`
+        : `承壓守成月（${vsR.label}），以穩守現金流、維護既有客戶與「${mInfo.body.split('、')[0]}」保養為重。`;
+    }
+    if (!vsT.isPositive) {
+      evMain += `（另逢太歲沖克：${vsT.label}，執行宜多留緩衝。）`;
+    }
 
     const crossNote = !vsY.isPositive ? '長輩/上司溝通宜委婉。' : (!vsSp.isPositive ? '伴侶相處多一份耐心。' : '人際與家庭氣場平和。');
     const dynamicBridge = Object.values(BASE_NUMBERS).find(x => x.num > 0 && x.element === (vsR.isPositive ? xieXiuEl : yuanShenEl)) || mInfo;
@@ -1712,6 +1745,7 @@ function renderLuckCycles(ctx) {
         <td class="p-2.5 whitespace-nowrap align-top space-y-1">
           <div><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${isRealM?'bg-amber-100 text-amber-900 border-amber-300':'bg-stone-100 text-stone-600 border-stone-300'}">${isRealM?'實數到位':'虛數作用'}</span></div>
           <div><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${vsR.badgeClass}">當令:${vsR.label}</span></div>
+          ${!vsT.isPositive ? `<div><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${vsT.badgeClass}">太歲:${vsT.label}</span></div>` : ''}
         </td>
         <td class="p-2.5 text-stone-700 leading-relaxed space-y-1">
           <div><strong>🎯 本月事件：</strong>${evMain}</div>
@@ -1876,6 +1910,16 @@ function getBridgeDot(elA, elB) {
   return { cls:'dot-red', count:2, colorName:'紅色(火通關)' };
 }
 
+function getPlateDotRule(a, b) {
+  if ((a === 0 && [1,2,3,8,9,12].includes(b)) || (b === 0 && [1,2,3,8,9,12].includes(a))) {
+    return { cls:'dot-black', count:2, colorName:'黑色(金通關)' };
+  }
+  if ((a === 0 && (b === 6 || b === 7)) || (b === 0 && (a === 6 || a === 7))) {
+    return { cls:'dot-green', count:4, colorName:'綠色(木通關)' };
+  }
+  return getBridgeDot(BASE_NUMBERS[a].element, BASE_NUMBERS[b].element);
+}
+
 function analyzePlate() {
   const raw = document.getElementById('plateInput').value || '9118';
   const smart = document.getElementById('plateSmartMode').checked;
@@ -1887,12 +1931,15 @@ function analyzePlate() {
 
   for (let i = 0; i < nums.length - 1; i++) {
     const a = nums[i], b = nums[i+1];
-    if (a !== 0 && b !== 0) {
+    const isZeroPair = (a === 0 && [1,2,3,6,7,8,9,12].includes(b)) || (b === 0 && [1,2,3,6,7,8,9,12].includes(a));
+    if (isZeroPair) {
+      innateClashes.push({ i, a, b, label:`0氣配${a===0?b:a}`, dot:getPlateDotRule(a, b) });
+    } else if (a !== 0 && b !== 0) {
       const rIn = analyzePairRelation(a, b);
-      if (!rIn.isPositive) innateClashes.push({ i, a, b, label:rIn.label, dot:getBridgeDot(BASE_NUMBERS[a].element, BASE_NUMBERS[b].element) });
+      if (!rIn.isPositive) innateClashes.push({ i, a, b, label:rIn.label, dot:getPlateDotRule(a, b) });
       const aa = acq[i], ab = acq[i+1];
       const rAcq = analyzePairRelation(aa, ab);
-      if (!rAcq.isPositive) acqClashes.push({ i, a:aa, b:ab, label:rAcq.label, dot:getBridgeDot(BASE_NUMBERS[aa].element, BASE_NUMBERS[ab].element) });
+      if (!rAcq.isPositive) acqClashes.push({ i, a:aa, b:ab, label:rAcq.label, dot:getPlateDotRule(aa, ab) });
       if (rIn.isPositive && (a + b === 6 || a + b === 7)) hiddenFires.push(`${a}+${b}=${a+b}(暗火)`);
     }
   }
@@ -1904,8 +1951,8 @@ function analyzePlate() {
     if (idx < nums.length - 1) {
       const ic = innateClashes.find(x => x.i === idx);
       const ac = acqClashes.find(x => x.i === idx);
-      const topDots = ic ? Array.from({length:Math.min(ic.dot.count,2)}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ic.dot.cls}"></span>`).join('') : '';
-      const botDots = ac ? Array.from({length:Math.min(ac.dot.count,2)}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ac.dot.cls}"></span>`).join('') : '';
+      const topDots = ic ? Array.from({length:ic.dot.count}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ic.dot.cls}"></span>`).join('') : '';
+      const botDots = ac ? Array.from({length:ac.dot.count}).map(()=>`<span class="w-3 h-3 rounded-full inline-block ${ac.dot.cls}"></span>`).join('') : '';
       itemsHtml.push(`<span class="flex flex-col items-center justify-center gap-2 px-0.5"><span class="flex gap-0.5 min-h-[12px]">${topDots}</span><span class="flex gap-0.5 min-h-[12px]">${botDots}</span></span>`);
     }
   });
@@ -2044,24 +2091,11 @@ function buildFullReportHTML(ctx) {
     return `<tr><td><strong>${tag}</strong></td><td>${u}-${l} ${h.title}</td><td>${h.guaNature}</td><td>「${h.poem}」<br/>${h.plain}</td></tr>`;
   }).join('');
 
-  // 1–100 歲全景表（完整列出 100 歲）
-  const isYangEff = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
+  // 1–100 歲全景表（直接呼叫 computeYearSummary 與畫面 100% 同步）
   const centuryRows = [];
   for (let age = 1; age <= 100; age++) {
-    const yr = birthData.lunarYear + age - 1;
-    const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
-    const tAcq = getAcquiredNum(tIn);
-    const rIn = age >= 40 ? innateClean[2] : innateClean[1];
-    const rAcq = age >= 40 ? acquiredClean[2] : acquiredClean[1];
-    const yRel = analyzePairRelation(tIn, rIn), yaRel = analyzePairRelation(tAcq, rAcq);
-    const chong = LIU_CHONG_SET.has(`${tIn}-${innateClean[0]}`);
-    const jue = BA_JUE_SET.has(`${tIn}-${innateClean[0]}`);
-    const tY = isYangEff(tIn, rIn), rY = isYangEff(rIn, tIn);
-    const career = (yRel.isPositive && yaRel.isPositive) ? '順遂' : (yRel.isClash || yRel.isJue ? '變動' : '穩守');
-    const wealth = (yRel.isPositive && yaRel.isPositive) ? '聚財/穩進' : (!yRel.isPositive && !yaRel.isPositive ? '守財' : '留意支出');
-    const health = chong ? '沖太歲' : (jue ? '絕太歲' : '安平');
-    const love = (yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY) ? '正緣' : (yRel.isPositive && yaRel.isPositive ? '順遂' : '磨合');
-    centuryRows.push(`<tr><td>${age}歲 (${yr})</td><td>${tIn}/${tAcq} ${ZODIACS[tIn-1]}</td><td>${rIn}(${age>=40?'日':'月'})</td><td>${career}</td><td>${wealth}</td><td>${health}</td><td>${love}</td></tr>`);
+    const s = computeYearSummary(ctx, age);
+    centuryRows.push(`<tr><td>${s.age}歲 (${s.yr})</td><td>${s.tIn}/${s.tAcq} ${ZODIACS[s.tIn-1]}</td><td>${s.rIn}(${s.rLabel})</td><td>${s.careerBadge}</td><td>${s.wealthBadge}</td><td>${s.healthBadge}</td><td>${s.loveBadge}</td></tr>`);
   }
 
   return `
@@ -2282,22 +2316,9 @@ function buildFullReportMarkdown(ctx) {
   lines.push(``);
   lines.push(`| 虛歲(西元) | 太歲(先/後) | 當令 | 事業 | 財運 | 健康 | 姻緣 |`);
   lines.push(`| :--- | :--- | :--- | :--- | :--- | :--- | :--- |`);
-  const isYangEff = (n, nb) => n === 6 ? !BASE_NUMBERS[nb].isYang : BASE_NUMBERS[n].isYang;
   for (let age = 1; age <= 100; age++) {
-    const yr = birthData.lunarYear + age - 1;
-    const tIn = ((yr - 4) % 12 + 12) % 12 + 1;
-    const tAcq = getAcquiredNum(tIn);
-    const rIn = age >= 40 ? innateClean[2] : innateClean[1];
-    const rAcq = age >= 40 ? acquiredClean[2] : acquiredClean[1];
-    const yRel = analyzePairRelation(tIn, rIn), yaRel = analyzePairRelation(tAcq, rAcq);
-    const chong = LIU_CHONG_SET.has(`${tIn}-${innateClean[0]}`);
-    const jue = BA_JUE_SET.has(`${tIn}-${innateClean[0]}`);
-    const tY = isYangEff(tIn, rIn), rY = isYangEff(rIn, tIn);
-    const career = (yRel.isPositive && yaRel.isPositive) ? '順遂' : (yRel.isClash || yRel.isJue ? '變動' : '穩守');
-    const wealth = (yRel.isPositive && yaRel.isPositive) ? '聚財/穩進' : (!yRel.isPositive && !yaRel.isPositive ? '守財' : '留意支出');
-    const health = chong ? '沖太歲' : (jue ? '絕太歲' : '安平');
-    const love = (yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY) ? '正緣' : (yRel.isPositive && yaRel.isPositive ? '順遂' : '磨合');
-    lines.push(`| ${age}歲 (${yr}) | ${tIn}/${tAcq} ${ZODIACS[tIn-1]} | ${rIn}(${age>=40?'日':'月'}) | ${career} | ${wealth} | ${health} | ${love} |`);
+    const s = computeYearSummary(ctx, age);
+    lines.push(`| ${s.age}歲 (${s.yr}) | ${s.tIn}/${s.tAcq} ${ZODIACS[s.tIn-1]} | ${s.rIn}(${s.rLabel}) | ${s.careerBadge} | ${s.wealthBadge} | ${s.healthBadge} | ${s.loveBadge} |`);
   }
   lines.push(``);
   lines.push(`---`);
