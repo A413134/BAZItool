@@ -1228,10 +1228,33 @@ function renderFivePillars(ctx) {
     const yRel = analyzePairRelation(tIn, rInY), yaRel = analyzePairRelation(tAcq, rAcqY);
     const tY = isYangEff(tIn, rInY), rY = isYangEff(rInY, tIn);
     const isRealSheng = yRel.type.startsWith('sheng') && yaRel.isPositive && tY !== rY;
-    const star = isRealSheng ? '★★★★★ 正緣'
-      : (tIn === innateClean[2] && yRel.isPositive ? '★★★★ 夫妻宮歸位'
-      : (yRel.isPositive && yaRel.isPositive ? '★★★ 順遂' : '△ 磨合守穩'));
-    const advice = (yRel.isPositive && yaRel.isPositive) ? '適合認識合拍對象、感情升溫或討論成家。' : '情緒忙碌易有誤會，放慢節奏多傾聽。';
+    const isCoupleReturn = tIn === innateClean[2];
+
+    let star = '△ 磨合守穩';
+    let advice = '';
+    if (isRealSheng) {
+      star = '★★★★★ 正緣';
+      advice = `先後天雙順且陰陽相生（${yRel.label}），最利主動認識合拍對象、感情升溫或談婚定案。`;
+    } else if (isCoupleReturn && yRel.isPositive && yaRel.isPositive) {
+      star = '★★★★ 夫妻宮歸位';
+      advice = `夫妻宮實數歸位且表裡皆順（${yRel.label}），利於確定關係、見家長或穩定經營。`;
+    } else if (yRel.isPositive && yaRel.isPositive) {
+      star = '★★★ 順遂';
+      advice = `先天「${yRel.label}」、後天「${yaRel.label}」，互動節奏舒服，適合從熟人圈慢慢升溫。`;
+    } else if (yRel.isPositive && !yaRel.isPositive) {
+      star = '★★★☆ 先順暗藏波動';
+      advice = `先天「${yRel.label}」有接觸與好感機會，但後天「${yaRel.label}」易生誤會或現實阻力，宜放慢確認、少急躁。`;
+    } else if (!yRel.isPositive && yaRel.isPositive) {
+      star = '★★☆ 先難後易';
+      advice = `表面「${yRel.label}」推進較費力，但後天「${yaRel.label}」暗藏轉機；熬過前期磨合反而有機會定下來。`;
+    } else if (yRel.isClash || yRel.isJue || yaRel.isClash || yaRel.isJue) {
+      star = '★☆ 沖絕防守';
+      advice = `先天「${yRel.label}」、後天「${yaRel.label}」，易因忙碌或觀點衝突拉鋸；不宜強求，多給彼此空間最穩。`;
+    } else {
+      star = '△ 磨合守穩';
+      advice = `先天「${yRel.label}」、後天「${yaRel.label}」，情緒與溝通宜放慢節奏，多傾聽少硬碰。`;
+    }
+
     romanceYears.push(`<tr><td class="p-2 whitespace-nowrap font-bold">${y} ${ZODIACS[tIn-1]} (${ageY}歲)</td><td class="p-2 whitespace-nowrap">${tIn}/${tAcq} 對 ${rInY}</td><td class="p-2 whitespace-nowrap font-bold text-rose-700">${star}</td><td class="p-2">${advice}</td></tr>`);
   }
 
